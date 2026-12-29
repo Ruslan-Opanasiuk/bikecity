@@ -2,6 +2,9 @@
 export const Statuses = ['permanent', 'seasonal', 'temporary'];
 export const RouteTypes = ['national', 'regional', 'local'];
 
+// Сірий фон плашки номера на знаках закінчення маршруту
+export const TERMINUS_GRAY = '#989898';
+
 // Кольори за статусом маршруту
 export const statusColors = {
   permanent: {
@@ -46,11 +49,11 @@ function getColors(status, routeType, isTerminus = false, isTemporary = false) {
   const effectiveStatus = isTemporary ? 'temporary' : status;
   const statusCfg = statusColors[effectiveStatus];
 
-  const typeCfg = routeTypeColors[routeType] || { background: '#C4C4C4', text: '#000000' };
+  const typeCfg = routeTypeColors[routeType] || { background: TERMINUS_GRAY, text: '#000000' };
 
   const isSeasonal = status === 'seasonal';
 
-  const routeBoxBg = isTerminus ? '#C4C4C4' : typeCfg.background;
+  const routeBoxBg = isTerminus ? TERMINUS_GRAY : typeCfg.background;
   const routeBoxText = isTerminus
     ? statusCfg.symbol// текст = колір рамки типу маршруту
     : (isSeasonal ? '#F5C30D' : typeCfg.text);

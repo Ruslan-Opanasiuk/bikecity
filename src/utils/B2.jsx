@@ -7,7 +7,7 @@ import CircleRenderer from "./CircleRenderer";
 import PathConfigs from "../config/PathConfigs";
 import RectConfigs from "../config/RectConfigs";
 import CircleConfigs from "../config/CircleConfigs";
-import getColors from "../config/colorConfig.jsx";
+import getColors, { TERMINUS_GRAY } from "../config/colorConfig.jsx";
 // base64-дані Bold-файла
 import boldData from "../utils/export/RoadUA-Bold.ttf.base64?raw";
 
@@ -67,7 +67,7 @@ function B2({ params }) {
             <CircleRenderer
               config={circleConfig}
               outerColor={colors.routeBox.frame}
-              innerColor="#989898"
+              innerColor={TERMINUS_GRAY}
               cx={badgeCenterX}
               cy={160 + circleConfig.outerRadius - 4}
             />
@@ -75,7 +75,7 @@ function B2({ params }) {
             <RectRenderer
               config={rectConfig}
               outerColor={colors.routeBox.frame}
-              innerColor="#989898"
+              innerColor={TERMINUS_GRAY}
               x={badgeCenterX - rectConfig.outerWidth / 2}
               y={160}
             />
