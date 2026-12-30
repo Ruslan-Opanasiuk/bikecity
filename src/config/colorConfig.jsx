@@ -5,6 +5,9 @@ export const RouteTypes = ['national', 'regional', 'local'];
 // Сірий фон плашки номера на знаках закінчення маршруту
 export const TERMINUS_GRAY = '#989898';
 
+// Відстань і час на В.4–В.6: темніший сірий, бо цифри дрібні й стоять на білому
+export const DISTANCE_TIME_GRAY = '#6E6E6E';
+
 // Кольори за статусом маршруту
 export const statusColors = {
   permanent: {

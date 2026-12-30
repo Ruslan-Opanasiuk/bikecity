@@ -7,7 +7,7 @@ import {
   getMinimalFontSizeAcrossB4Items,
   getAlignedTextXMap,
 } from "./TextLayout";
-import { getB4TextArea } from "./textArea";
+import { getB4TextArea, hasNoRoomForDistance } from "./textArea";
 
 // === КОМПОНЕНТ ТАБЛИЧКИ B4 З КІЛЬКОМА НАПРЯМКАМИ ===
 function B4({ params }) {
@@ -36,6 +36,7 @@ function B4({ params }) {
   if (Array.isArray(params.b4Items)) {
     preparedItems = params.b4Items.map(item => {
       const mergedParams = { ...params, ...item };
+      if (hasNoRoomForDistance(mergedParams)) mergedParams.distance = "";
       const layout = getB4TextArea(mergedParams);
       return { ...mergedParams, ...layout };
     });

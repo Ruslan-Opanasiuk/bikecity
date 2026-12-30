@@ -14,6 +14,7 @@ export const defaultB4Params = {
   direction: "straight",
   forceUniformTextSize: false,
   objectCount: 1,
+  showKm: true,
   b4Items: [
     {
       mainText: "",
@@ -25,6 +26,7 @@ export const defaultB4Params = {
       isUrbanCenter: false,
       forcedFontSize1: null,
       alignedTextX: null,
+      distance: "",
     },
   ],
 };

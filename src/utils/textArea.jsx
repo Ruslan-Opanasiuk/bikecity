@@ -2,6 +2,8 @@ import PathConfigs from "../config/PathConfigs";
 import { getRouteBadgeGroupWidth } from "../components/svg/RouteBadgeGroup";
 import { FIELD_RIGHT, getArrowLayout } from "./arrowLayout";
 import { computeTextLayout } from "./TextLayout";
+import { getReservedWidth } from "./distanceTime";
+import { drawnTextWidth } from "./drawnTextWidth";
 
 const GAP_AFTER_ICON = 20;
 
@@ -18,7 +20,8 @@ export function getB4TextArea(params) {
   const { contentX, reservedRight } = getArrowLayout(params.direction);
   const icon = PathConfigs[getIconKey(params)];
   const textX = contentX + (icon ? icon.width * icon.scale + GAP_AFTER_ICON : 0);
-  const availableTextWidthSecondary = FIELD_RIGHT - textX - reservedRight;
+  const availableTextWidthSecondary =
+    FIELD_RIGHT - textX - reservedRight - getReservedWidth(params);
 
   return {
     textX,
@@ -47,5 +50,18 @@ export function getB7TextArea(params) {
 /** Чи назва не вміщується у свій рядок навіть найменшим дозволеним шрифтом. */
 export function isTextTooLong(params, isB7) {
   const area = isB7 ? getB7TextArea(params) : getB4TextArea(params);
-  return computeTextLayout({ ...params, ...area }).isOverflowing;
+  const layout = computeTextLayout({ ...params, ...area });
+  if (layout.isOverflowing) return true;
+
+  // Поруч із часом латиниця теж має вміститися, інакше вона на нього заходить
+  return !isB7 && getReservedWidth(params) > 0 &&
+    drawnTextWidth(layout.secondaryLine, "medium", layout.fontSize2) >
+      area.availableTextWidthSecondary + 0.01;
+}
+
+/** Назва вміщується, а разом із відстанню й часом — ні: тоді позначку не малюють. */
+export function hasNoRoomForDistance(params) {
+  return getReservedWidth(params) > 0 &&
+    isTextTooLong(params, false) &&
+    !isTextTooLong({ ...params, distance: "" }, false);
 }

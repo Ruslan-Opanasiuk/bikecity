@@ -12,7 +12,8 @@ import VeloRouteInputGroup from "./VeloRouteInputGroup";
 import locationTerms from "../../config/locationTerms";
 import PathConfigs from "../../config/PathConfigs";
 import MultiColorPathConfigs from "../../config/MultiColorPathConfigs";
-import { isTextTooLong } from "../../utils/textArea";
+import { hasNoRoomForDistance, isTextTooLong } from "../../utils/textArea";
+import { getDistanceTime, getRouteSpeed } from "../../utils/distanceTime";
 
 // ============================================================================
 // Constants & Helper Components
@@ -41,6 +42,8 @@ function B4B7ItemsPanel({
   setItemParams,
   tableType,
   isB7,
+  signContext,
+  onShowKmChange,
   isTooLongArr = [],
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -117,6 +120,8 @@ function B4B7ItemsPanel({
             isTooLong={isTooLongArr[selectedIndex]}
             tableType={tableType}
             isB7={isB7}
+            signContext={signContext}
+            onShowKmChange={onShowKmChange}
           />
         </>
       )}
@@ -135,19 +140,23 @@ function B4B7ItemSettings({
   isTooLong,
   tableType,
   isB7,
+  signContext,
+  onShowKmChange,
 }) {
   const [temporaryOverflowMessage, setTemporaryOverflowMessage] = useState(null);
   const [iconOverflowMessage, setIconOverflowMessage] = useState(null);
   const [textOverflowMessage, setTextOverflowMessage] = useState(null);
+  const [distanceOverflowMessage, setDistanceOverflowMessage] = useState(null);
 
   const clearAllOverflowMessages = () => {
     setTemporaryOverflowMessage(null);
     setIconOverflowMessage(null);
     setTextOverflowMessage(null);
+    setDistanceOverflowMessage(null);
   };
 
   const checkOverflowForSpeculativeParams = (speculativeParams) =>
-    isTextTooLong(speculativeParams, isB7);
+    isTextTooLong({ ...speculativeParams, ...signContext }, isB7);
 
   const canOpenExtraRoute = (p, which /* 1 | 2 */) => {
     const showKey = which === 1 ? "showExtraRoute1" : "showExtraRoute2";
@@ -289,8 +298,17 @@ function B4B7ItemSettings({
   const handleDistanceChange = (e) => {
     clearAllOverflowMessages();
     let val = e.target.value.replace(".", ",");
-    if (/^((\d{1,2}(,\d?)?)|(\d{1,3}))?$/.test(val)) {
-      setParams({ ...params, distance: val });
+    if (/^((0|[1-9]\d?)(,\d?)?|[1-9]\d{2})?$/.test(val)) {
+      const speculativeParams = { ...params, distance: val };
+      if (
+        !isB7 &&
+        !checkOverflowForSpeculativeParams(params) &&
+        checkOverflowForSpeculativeParams(speculativeParams)
+      ) {
+        setDistanceOverflowMessage("Недостатньо місця: скоротіть назву або приберіть позначки");
+        return;
+      }
+      setParams(speculativeParams);
     }
   };
 
@@ -476,6 +494,14 @@ function B4B7ItemSettings({
     { value: "noCycling", label: "Велорух заборонено" },
     { value: "doNotEnter", label: "В'їзд заборонено" },
   ];
+
+  const distanceTime = isB7 ? null : getDistanceTime({ ...params, ...signContext });
+  const noRoomForDistance = !isB7 && hasNoRoomForDistance({ ...params, ...signContext });
+  const distanceHint = distanceTime && {
+    temporary: "На тимчасових маршрутах відстань і час не показуються",
+    tooLong: "Понад 360 хв у дорозі: відстань і час не показуються",
+    undefined: `Час у дорозі: ${distanceTime.minutes} хв (${getRouteSpeed(signContext.numberType)} км/год)`,
+  }[distanceTime.hiddenReason];
 
   const temporaryToggleJSX = (
     <FormRow label="">
@@ -759,16 +785,47 @@ function B4B7ItemSettings({
       )}
       {/* ================================== */}
 
-      {isB7 && (
+      {(isB7 || params.direction !== "end") && (
         <FormRow label="Відстань (км):">
           <Input
-            inputMode="numeric"
+            inputMode={isB7 ? "numeric" : "decimal"}
             pattern="(\d{1,2}(,\d)?|\d{3})"
             value={params.distance ?? ""}
             onChange={handleDistanceChange}
             placeholder="Введіть значення від 0,1 до 999"
             className={inputClasses}
           />
+          {distanceOverflowMessage || noRoomForDistance ? (
+            <p className="mt-1 text-xs text-red-500">
+              {distanceOverflowMessage || "Недостатньо місця: відстань і час не показуються"}
+            </p>
+          ) : (
+            distanceHint && <p className="mt-1 text-xs text-gray-500">{distanceHint}</p>
+          )}
+        </FormRow>
+      )}
+
+      {distanceTime?.distance && (
+        <FormRow label="">
+          <label
+            htmlFor="showKm"
+            className="inline-flex cursor-pointer items-center gap-3"
+          >
+            <div className="relative">
+              <input
+                type="checkbox"
+                id="showKm"
+                className="peer sr-only"
+                checked={signContext.showKm ?? true}
+                onChange={(e) => onShowKmChange(e.target.checked)}
+              />
+              <div className="peer h-4 w-7 rounded-full bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 peer-checked:bg-blue-600"></div>
+              <div className="absolute left-0.5 top-0.5 h-3 w-3 rounded-full border border-gray-300 bg-white transition-transform peer-checked:translate-x-3"></div>
+            </div>
+            <span className="text-[13px] text-gray-700">
+              Підпис km (для всього знака)
+            </span>
+          </label>
         </FormRow>
       )}
 

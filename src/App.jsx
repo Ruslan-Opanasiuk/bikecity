@@ -16,7 +16,7 @@ import {
   defaultB7Params,
 } from "./config/defaultParams";
 
-import { isTextTooLong } from "./utils/textArea";
+import { hasNoRoomForDistance, isTextTooLong } from "./utils/textArea";
 
 const defaultG1Params = {
   numberType: 'national',
@@ -92,8 +92,20 @@ function App() {
     }
   }, [params.tableType]);
 
+  // Від цього залежить, чи є в рядку відстань і час і скільки місця вони займають
+  const signContext = {
+    tableType: safeParams.tableType,
+    numberType: safeParams.numberType,
+    showKm: safeParams.showKm,
+  };
+
   const isTooLongArr = isB4orB7
-    ? (safeParams.b4Items || []).map((itemParams) => isTextTooLong(itemParams, signType === "B7"))
+    ? (safeParams.b4Items || []).map((itemParams) => {
+        const rowParams = { ...itemParams, ...signContext };
+        // Коли заважає лише відстань, про це каже підказка під її полем
+        if (signType === "B4" && hasNoRoomForDistance(rowParams)) return false;
+        return isTextTooLong(rowParams, signType === "B7");
+      })
     : [];
 
   return (
@@ -150,6 +162,8 @@ function App() {
                   items={safeParams.b4Items}
                   setItemParams={(i, newItem) => updateB4Item(i, newItem)}
                   tableType={safeParams.tableType}
+                  signContext={signContext}
+                  onShowKmChange={(showKm) => setParams({ ...params, showKm })}
                   isB7={signType === "B7"}
                   isTooLongArr={isTooLongArr}
                 />

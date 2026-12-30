@@ -1,10 +1,12 @@
 import React, { useMemo } from "react";
 import opentype from "opentype.js";
 import PathConfigs from "../config/PathConfigs";
-import { getArrowLayout } from "./arrowLayout";
+import { FIELD_RIGHT, getArrowLayout } from "./arrowLayout";
 import { computeTextLayout } from "./TextLayout";
 import RouteBadgeGroup from "../components/svg/RouteBadgeGroup";
+import DistanceTimeSymbol from "../components/svg/DistanceTimeSymbol";
 import { textToPath } from "../utils/textToPath";
+import { getDistanceTime } from "./distanceTime";
 import boldData from "../utils/export/RoadUA-Bold.ttf.base64?raw";
 import mediumData from "../utils/export/RoadUA-Medium.ttf.base64?raw";
 
@@ -79,6 +81,13 @@ function B4Item({
   const badgeParams = { ...params, isTerminus: isEndRoute, isTemporaryRoute: shouldShowTemporaryBg };
   // Верх позначок на рівні верху назви (Рисунок Ж.4); біля водойм назву піднято на 10 мм заради хвилі
   const badgeY = params.icon === "water" ? 25 : 35;
+  const distanceTime = getDistanceTime(params);
+  // Відстань на базовій лінії назви (її останнього рядка), час — на лінії латиниці
+  const isSingleLine = mainTextLines.length === 1;
+  const nameCenterY = isSingleLine ? 54 - applyYShift : 75;
+  const latinCenterY = isSingleLine ? 99.7 - applyYShift : 115;
+  const distanceY = nameCenterY + (fontSize1 * 0.7) / 2;
+  const timeY = latinCenterY + (fontSize2 * 0.7) / 2;
   const stripe = params.b4Items?.length === 1 ? PathConfigs.stripeB4 : PathConfigs.stripeB5B6;
 
   // === РЕНДЕР SVG (без змін) ===
@@ -118,6 +127,15 @@ function B4Item({
           y={badgeY}
           layer={isEndRoute ? "foreground" : "all"}
         />
+        {distanceTime?.distance && (
+          <DistanceTimeSymbol
+            {...distanceTime}
+            showKm={params.showKm}
+            right={FIELD_RIGHT - arrowLayout.reservedRight}
+            distanceY={distanceY}
+            timeY={timeY}
+          />
+        )}
       </g>
     </g>
   );
