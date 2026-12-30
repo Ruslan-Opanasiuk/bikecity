@@ -4,14 +4,18 @@ import B2 from "../utils/B2";
 import B3 from "../utils/B3";
 import B4 from "../utils/B4";
 import B7 from "../utils/B7";
+import B8 from "../utils/B8";
 import G1 from "../utils/G1";
 import RoadMarkingPreview from "./RoadMarkingPreview";
+import B8MapDragger from "./B8MapDragger";
+import { getB8MapView } from "../utils/b8Layout";
 
-const components = { B1, B2, B3, B4, B7, G1 };
+const components = { B1, B2, B3, B4, B7, B8, G1 };
 
-function SignPreview({ signType, params, setSignSize, mode = "preview" }) {
+function SignPreview({ signType, params, setSignSize, onMapMove, mode = "preview" }) {
   const Component = components[signType];
   const wrapperRef = useRef(null);
+  const previewRef = useRef(null);
   const [originalSize, setOriginalSize] = useState({ width: 0, height: 0 });
   const [scale, setScale] = useState(1.0); // Початковий масштаб
 
@@ -54,8 +58,16 @@ function SignPreview({ signType, params, setSignSize, mode = "preview" }) {
         });
 
         const desiredScale = 0.67;
-        const finalScale = Math.min(desiredScale, availableWidth / width);
-        setScale(finalScale);
+        const updateScale = () => {
+          // В.8 ширший за колонку прев'ю, тож міряємо саме її
+          const columnWidth = signType === "B8" && previewRef.current?.clientWidth;
+          setScale(Math.min(desiredScale, (columnWidth || availableWidth) / width));
+        };
+        updateScale();
+        if (signType === "B8") {
+          window.addEventListener("resize", updateScale);
+          return () => window.removeEventListener("resize", updateScale);
+        }
       }
     }
   }, [signType, params, setSignSize, shouldReduceSize]);
@@ -180,7 +192,7 @@ function SignPreview({ signType, params, setSignSize, mode = "preview" }) {
 
     // Рендеринг для знаків B1-B7
     const sign = <Component params={params} />;
-    return (
+    const preview = (
       <div
         style={{
           width: originalSize.width * scale,
@@ -194,6 +206,20 @@ function SignPreview({ signType, params, setSignSize, mode = "preview" }) {
         >
           {sign}
         </div>
+      </div>
+    );
+    if (signType !== "B8") return preview;
+    return (
+      <div ref={previewRef} className="relative w-full">
+        {preview}
+        {params.mapImage && (
+          <B8MapDragger
+            map={params.mapImage}
+            view={getB8MapView(params)}
+            scale={scale}
+            onChange={onMapMove}
+          />
+        )}
       </div>
     );
   }

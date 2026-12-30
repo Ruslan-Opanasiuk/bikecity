@@ -19,12 +19,8 @@ import {
 const boldBuf = Uint8Array.from(atob(boldData), (c) => c.charCodeAt(0)).buffer;
 const roadUABold = opentype.parse(boldBuf);
 
-/**
- * Компонент B7 - відповідає за рендеринг дорожнього знаку типу B7.
- * Знак B7 може містити декілька рядків (об'єктів/напрямків),
- * кожен з яких рендериться компонентом B7Item.
- */
-function B7({ params }) {
+/** Розкладка рядків схеми: спільна для В.7 і правої колонки В.8. */
+export function getB7Layout(params) {
   // Перетворюємо b4Items на масив, якщо він не є ним, або використовуємо порожній масив
   const items = Array.isArray(params.b4Items) ? params.b4Items : [];
 
@@ -170,34 +166,25 @@ function B7({ params }) {
     return acc;
   }, []);
 
-  // Обчислення загальної висоти SVG знаку B7
-  // 290 - фіксована висота заголовка та верхньої частини знаку.
-  // layouts.reduce(...) - сума висот усіх елементів.
-  const totalHeight = 290 + layouts.reduce((sum, l) => sum + l.itemHeight, 0);
+  const rowsHeight = layouts.reduce((sum, l) => sum + l.itemHeight, 0);
 
-  // Прапорець для відображення чорної лінії, якщо тип таблиці "temporary"
-  const showBlackLine = params.tableType === "temporary";
+  return { items, layouts, itemY, temporaryStatusMap, alignedTextXMap, forcedFontSize1, rowsHeight };
+}
 
-  /**
-   * Генеруємо SVG-шлях для тексту "km" (кілометри).
-   * Використовуємо useMemo для мемоізації, оскільки текст статичний.
-   */
+/**
+ * Рядки схеми маршруту в координатах знака В.7, без рамки й шапки.
+ * bandInset — відступ жовтої смуги від країв: на В.7 там облямівка 10 мм, у колонці В.8 її немає.
+ */
+export function B7Rows({ params, layout, bandInset = 10 }) {
+  const { items, layouts, itemY, temporaryStatusMap, alignedTextXMap, forcedFontSize1 } = layout;
+
+  // SVG-шлях для підпису "km" над шкалою
   const kmText = useMemo(() => {
     return textToPath(roadUABold, "km", 23, 41.5, 240, "center", "visualx");
   }, []);
 
-  // --- Рендеринг SVG-знаку B7 ---
   return (
-    <svg width={600} height={totalHeight} xmlns="http://www.w3.org/2000/svg">
-      {/* Зовнішній білий прямокутник (фон знаку) */}
-      <RectRenderer
-        config={{ outerWidth: 600, outerHeight: totalHeight, outerRadius: 45, strokeWidth: 0 }}
-        x={0} // Позиція по X
-        y={0} // Позиція по Y
-        outerColor="#FFFFFF" // Колір зовнішнього контуру
-        innerColor="#FFFFFF" // Колір внутрішньої заливки
-      />
-      
+    <>
       {/* Мапуємо та рендеримо кожен елемент B7Item */}
       {items.map((itemParams, index) => {
         const isFirst = index === 0; // Прапорець для першого елемента
@@ -214,7 +201,7 @@ function B7({ params }) {
           <React.Fragment key={index}>
             {/* Рендеримо жовтий фон для тимчасових маршрутів */}
             {isTemporary && (
-              <rect x={10} y={y} width={580} height={150} fill="#F5C30D" />
+              <rect x={bandInset} y={y} width={600 - bandInset * 2} height={150} fill="#F5C30D" />
             )}
             {/* Компонент B7Item, що рендерить один рядок знаку */}
             <B7Item
@@ -242,6 +229,36 @@ function B7({ params }) {
 
       {/* SVG-шлях для тексту "km" (кілометри) */}
       <path d={kmText} fill="black" />
+    </>
+  );
+}
+
+/**
+ * Компонент B7 - відповідає за рендеринг дорожнього знаку типу B7.
+ * Знак B7 може містити декілька рядків (об'єктів/напрямків),
+ * кожен з яких рендериться компонентом B7Item.
+ */
+function B7({ params }) {
+  const layout = getB7Layout(params);
+  // 290 - фіксована висота заголовка та верхньої частини знаку
+  const totalHeight = 290 + layout.rowsHeight;
+
+  // Прапорець для відображення чорної лінії, якщо тип таблиці "temporary"
+  const showBlackLine = params.tableType === "temporary";
+
+  // --- Рендеринг SVG-знаку B7 ---
+  return (
+    <svg width={600} height={totalHeight} xmlns="http://www.w3.org/2000/svg">
+      {/* Зовнішній білий прямокутник (фон знаку) */}
+      <RectRenderer
+        config={{ outerWidth: 600, outerHeight: totalHeight, outerRadius: 45, strokeWidth: 0 }}
+        x={0} // Позиція по X
+        y={0} // Позиція по Y
+        outerColor="#FFFFFF" // Колір зовнішнього контуру
+        innerColor="#FFFFFF" // Колір внутрішньої заливки
+      />
+      
+      <B7Rows params={params} layout={layout} />
 
       {/* Внутрішня чорна рамка знаку */}
       <RectRenderer

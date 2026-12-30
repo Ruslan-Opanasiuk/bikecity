@@ -2,7 +2,7 @@ import React from "react";
 
 function SignTypeSidebar({ signType, setSignType }) {
   const plates = ["B1"];
-  const signs = ["B2", "B3", "B4", "B7"];
+  const signs = ["B2", "B3", "B4", "B7", "B8"];
   const horizontal = ["G1"];
 
   const formatSignType = (type) => {

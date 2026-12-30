@@ -17,9 +17,12 @@ function B1B7SettingsPanel({
   setParams,
   enableDirection,
   signSize,
+  errors = {},
+  children,
 }) {
   const isB4 = label.includes("B4");
-  const isB7 = label.includes("B7");
+  const isB8 = label.includes("B8");
+  const isB7 = label.includes("B7") || isB8; // у В.8 той самий набір маршруту
 
   const directionOptions = [
     { value: "straight", label: "Прямо", icon: PathConfigs.smallArrow },
@@ -37,7 +40,9 @@ function B1B7SettingsPanel({
     const newParams = { ...params, tableType: value };
     if (value === "seasonal" && newParams.numberType === "national") newParams.numberType = "regional";
     if (value !== "permanent" && newParams.numberType === "eurovelo") newParams.numberType = "regional";
-    if (newParams.b4Items) {
+    // На В.8 відрізки є і на постійному, і на тимчасовому знаку, тож між ними зберігаються
+    const keepsDetours = isB8 && value !== "seasonal";
+    if (newParams.b4Items && !keepsDetours) {
       newParams.b4Items = newParams.b4Items.map(item => ({ ...item, isTemporaryRoute: false, warningSignType: null }));
     }
     setParams(newParams);
@@ -94,6 +99,7 @@ function B1B7SettingsPanel({
     B5: "Покажчик IІ напрямків",
     B6: "Покажчик IІІ напрямків",
     B7: "Схема веломаршруту",
+    B8: "Карта (схема) веломаршруту",
   };
 
   const { displayLabel, displaySignName } = useMemo(() => {
@@ -147,6 +153,7 @@ function B1B7SettingsPanel({
               <SelectItem value="temporary" className="text-[13px]">Тимчасовий</SelectItem>
             </SelectContent>
           </Select>
+          {errors.tableType && <p className="mt-1 text-xs text-red-500">{errors.tableType}</p>}
         </FormRow>
 
         <FormRow label="Рівень і номер:">
@@ -159,6 +166,7 @@ function B1B7SettingsPanel({
             inputClasses={inputStyles}
             allowNone={true}
           />
+          {errors.number && <p className="mt-1 text-xs text-red-500">{errors.number}</p>}
         </FormRow>
 
         {enableDirection && (
@@ -202,6 +210,8 @@ function B1B7SettingsPanel({
             </label>
           </FormRow>
         )}
+
+        {children}
 
         {isB4 && (
           <FormRow label="Кількість напрямків:">
@@ -259,6 +269,7 @@ function B1B7SettingsPanel({
                 </div>
               );
             })()}
+            {errors.objectCount && <p className="mt-3 text-xs text-red-500">{errors.objectCount}</p>}
           </FormRow>
         )}
 
@@ -278,6 +289,7 @@ function B1B7SettingsPanel({
               </div>
               <span className="text-[13px] text-gray-700">Уніфікація шрифту</span>
             </label>
+            {errors.forceUniformTextSize && <p className="mt-1 text-xs text-red-500">{errors.forceUniformTextSize}</p>}
           </FormRow>
         )}
       </div>

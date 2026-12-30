@@ -12,26 +12,14 @@ import VeloRouteInputGroup from "./VeloRouteInputGroup";
 import locationTerms from "../../config/locationTerms";
 import PathConfigs from "../../config/PathConfigs";
 import MultiColorPathConfigs from "../../config/MultiColorPathConfigs";
+import { warningSignOptions } from "../../config/warningSigns";
+import MultiColorSign from "../svg/MultiColorSign";
 import { hasNoRoomForDistance, isTextTooLong } from "../../utils/textArea";
 import { getDistanceTime, getRouteSpeed } from "../../utils/distanceTime";
 
 // ============================================================================
 // Constants & Helper Components
 // ============================================================================
-
-const MultiColorSignPreview = ({ config, size = 24 }) => (
-  <svg width={size} height={size} viewBox={config.viewBox}>
-    {config.paths.map((path, index) => (
-      <path
-        key={index}
-        d={path.d}
-        fill={path.color}
-        transform={path.transform || ""}
-        fillRule={path.fillRule || "nonzero"}
-      />
-    ))}
-  </svg>
-);
 
 // ============================================================================
 // Main Panel Component
@@ -42,9 +30,12 @@ function B4B7ItemsPanel({
   setItemParams,
   tableType,
   isB7,
+  canHaveDetour,
   signContext,
   onShowKmChange,
+  errors = {},
   isTooLongArr = [],
+  onSelect,
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -89,7 +80,10 @@ function B4B7ItemsPanel({
         <FormRow label="Обрати обʼєкт:">
           <Select
             value={String(selectedIndex)}
-            onValueChange={(v) => setSelectedIndex(Number(v))}
+            onValueChange={(v) => {
+              setSelectedIndex(Number(v));
+              onSelect?.();
+            }}
           >
             <SelectTrigger className={mainSelectStyles}>
               <SelectValue />
@@ -120,8 +114,10 @@ function B4B7ItemsPanel({
             isTooLong={isTooLongArr[selectedIndex]}
             tableType={tableType}
             isB7={isB7}
+            canHaveDetour={canHaveDetour}
             signContext={signContext}
             onShowKmChange={onShowKmChange}
+            errors={errors}
           />
         </>
       )}
@@ -140,8 +136,10 @@ function B4B7ItemSettings({
   isTooLong,
   tableType,
   isB7,
+  canHaveDetour,
   signContext,
   onShowKmChange,
+  errors = {},
 }) {
   const [temporaryOverflowMessage, setTemporaryOverflowMessage] = useState(null);
   const [iconOverflowMessage, setIconOverflowMessage] = useState(null);
@@ -485,16 +483,6 @@ function B4B7ItemSettings({
   const inputClasses =
     "w-full lg:w-[250px] text-[13px] text-gray-900 font-normal placeholder:text-gray-500 [&[data-placeholder]]:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-500";
 
-  const warningSignOptions = [
-    { value: "roadWorks", label: "Дорожні роботи" },
-    { value: "unevenRoad", label: "Нерівна дорога" },
-    { value: "pothole", label: "Вибоїна" },
-    { value: "dangerAhead", label: "Аварійна ділянка" },
-    { value: "noEntry", label: "Рух заборонено" },
-    { value: "noCycling", label: "Велорух заборонено" },
-    { value: "doNotEnter", label: "В'їзд заборонено" },
-  ];
-
   const distanceTime = isB7 ? null : getDistanceTime({ ...params, ...signContext });
   const noRoomForDistance = !isB7 && hasNoRoomForDistance({ ...params, ...signContext });
   const distanceHint = distanceTime && {
@@ -523,9 +511,9 @@ function B4B7ItemSettings({
           </div>
           <span className="text-[13px] text-gray-700">Тимчасовий маршрут</span>
         </label>
-        {temporaryOverflowMessage && (
+        {(temporaryOverflowMessage || errors.isTemporaryRoute) && (
           <p className="mt-1 text-xs text-red-500">
-            {temporaryOverflowMessage}
+            {temporaryOverflowMessage || errors.isTemporaryRoute}
           </p>
         )}
       </div>
@@ -534,9 +522,7 @@ function B4B7ItemSettings({
 
   return (
     <div className="w-full space-y-2">
-      {tableType !== "temporary" &&
-        tableType !== "seasonal" &&
-        temporaryToggleJSX}
+      {canHaveDetour && temporaryToggleJSX}
 
       {params.isTemporaryRoute && isB7 && (
         <FormRow label="Застережний знак:">
@@ -557,8 +543,10 @@ function B4B7ItemSettings({
                   <div className="flex items-center gap-2">
                     {option.value !== "none" &&
                       MultiColorPathConfigs[option.value] && (
-                        <MultiColorSignPreview
+                        <MultiColorSign
                           config={MultiColorPathConfigs[option.value]}
+                          width={24}
+                          height={24}
                         />
                       )}
                     <span>{option.label}</span>
@@ -643,6 +631,7 @@ function B4B7ItemSettings({
             ))}
           </SelectContent>
         </Select>
+        {errors.icon && <p className="mt-1 text-xs text-red-500">{errors.icon}</p>}
       </FormRow>
 
       {(params.icon === "streetNetwork" || (isB7 && params.icon === "settlement")) && (
@@ -757,6 +746,12 @@ function B4B7ItemSettings({
             </FormRow>
           )}
         </>
+      )}
+
+      {errors.text && !textOverflowMessage && (
+        <FormRow>
+          <p className="mt-1 text-xs text-red-500">{errors.text}</p>
+        </FormRow>
       )}
 
       {/* === НОВИЙ ТУМБЛЕР "ЛИШЕ СИМВОЛ" === */}
@@ -1015,9 +1010,9 @@ function B4B7ItemSettings({
           </FormRow>
         )}
 
-        {iconOverflowMessage && (
+        {(iconOverflowMessage || errors.badges) && (
           <FormRow>
-            <p className="mt-1 text-xs text-red-500">{iconOverflowMessage}</p>
+            <p className="mt-1 text-xs text-red-500">{iconOverflowMessage || errors.badges}</p>
           </FormRow>
         )}
       </>

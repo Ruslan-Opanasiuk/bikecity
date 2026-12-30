@@ -230,7 +230,8 @@ export const exportPDF = async (signType, params, mode = "sign") => {
       format: [targetWidthMm, targetHeightMm],
     });
 
-    pdf.addImage(imgData, "PNG", 0, 0, targetWidthMm, targetHeightMm);
+    // FAST — стиснення без втрат, інакше PDF великого знака важить десятки мегабайтів
+    pdf.addImage(imgData, "PNG", 0, 0, targetWidthMm, targetHeightMm, undefined, "FAST");
 
     let filename;
     if (mode === "marking") {
