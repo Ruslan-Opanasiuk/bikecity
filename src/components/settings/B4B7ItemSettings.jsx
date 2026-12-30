@@ -275,6 +275,7 @@ function B4B7ItemSettings({
       mainText: "",
       subText: isCenterOrRoute ? "" : params.subText,
       isUrbanCenter: false,
+      hasBridge: false,
       isOnlySymbol: false,
       customUa: "",
       customEn: "",
@@ -673,6 +674,30 @@ function B4B7ItemSettings({
             </div>
             <span className="text-[13px] text-gray-700">
               Є центром
+            </span>
+          </label>
+        </FormRow>
+      )}
+
+      {isB7 && params.icon === "water" && (
+        <FormRow label="">
+          <label
+            htmlFor="hasBridge"
+            className="inline-flex cursor-pointer items-center gap-3"
+          >
+            <div className="relative">
+              <input
+                type="checkbox"
+                id="hasBridge"
+                className="peer sr-only"
+                checked={params.hasBridge || false}
+                onChange={(e) => setParams({ ...params, hasBridge: e.target.checked })}
+              />
+              <div className="peer h-4 w-7 rounded-full bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 peer-checked:bg-blue-600"></div>
+              <div className="absolute left-0.5 top-0.5 h-3 w-3 rounded-full border border-gray-300 bg-white transition-transform peer-checked:translate-x-3"></div>
+            </div>
+            <span className="text-[13px] text-gray-700">
+              Є міст
             </span>
           </label>
         </FormRow>

@@ -58,6 +58,9 @@ function B7Item({
   // Логіка для одночасного відображення мішені на лінії та іконки праворуч для населених пунктів
   const isEffectivelyCityCentre = iconKey === "cityCentre" || (iconKey === "settlement" && params.isUrbanCenter);
 
+  // Водойма, яку маршрут перетинає мостом: на шкалі символ мосту замість крапки
+  const hasBridgeMark = iconKey === "water" && params.hasBridge === true;
+
   /**
    * Іконки, які РЕНДЕРЯТЬСЯ НА СТРІЧЦІ (на вертикалі, на лінії x≈95.5)
    * Тобто саме вони можуть "замінити" виколоте кільце.
@@ -271,7 +274,7 @@ function B7Item({
       {/* Кругла іконка-маркер (міст не малюємо) */}
       {/* Використовуємо isEffectivelyCityCentre для відображення мішені */}
       {( (iconKey && iconKey !== "bridge" && ribbonCircleIcons.has(iconKey)) || shouldHaveColoredDot || isEffectivelyCityCentre ) ? (
-        iconKey === "bridge" ? null : <CircleRenderer {...circleProps} />
+        iconKey === "bridge" || hasBridgeMark ? null : <CircleRenderer {...circleProps} />
       ) : null}
 
       {/* ДОДАТКОВА КРАПКА МІШЕНІ ДЛЯ НАСЕЛЕНОГО ПУНКТУ + ЦЕНТР */}
@@ -299,6 +302,20 @@ function B7Item({
           <path d={iconConfig.d} fill={BLACK_COLOR} fillRule="evenodd" />
         </g>
       )}
+
+      {/* Символ мосту на шкалі для водойми */}
+      {hasBridgeMark && (() => {
+        const { d, width, height, scale2 } = PathConfigs.bridge;
+        return (
+          <g
+            transform={`translate(${95.5 + temporaryOffset - (width * scale2) / 2}, ${
+              iconBaseY - (height * scale2) / 2
+            }) scale(${scale2})`}
+          >
+            <path d={d} fill={BLACK_COLOR} fillRule="evenodd" />
+          </g>
+        );
+      })()}
 
       {/* Хвильки для водних об'єктів */}
       {params.icon === "water" && (
