@@ -85,6 +85,15 @@ function B2({ params }) {
         {/* 3. Червона стрічка */}
         <path d={PathConfigs.stripe.d} fill="#CC0000" />
 
+        {/* Рамка знака поверх стрічки: закриває її кінці в заокруглених кутах */}
+        <RectRenderer
+          config={mainConfig}
+          outerColor={colors.frameColor}
+          innerColor="none"
+          x={0}
+          y={0}
+        />
+
         {/* 4. Контур бейджа */}
         {params.numberType === "national" ? (
           <CircleRenderer
