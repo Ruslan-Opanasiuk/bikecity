@@ -99,12 +99,14 @@ function B4Item({
     return textToPath(roadUAMedium, secondaryLine, fontSize2, textX, baselineY, "left", "visualX");
   }, [secondaryLine, fontSize2, textX, mainTextLines.length, applyYShift]);
 
+  const stripe = params.b4Items?.length === 1 ? PathConfigs.stripeB4 : PathConfigs.stripeB5B6;
+
   // === РЕНДЕР SVG (без змін) ===
   return (
     <g transform={transform || `translate(${x}, ${y})`}>
       {shouldShowTemporaryBg && (isLast ? <path d={PathConfigs.temporaryRouteFooterBg.d} fill="#F5C30D" fillRule="evenodd" /> : <rect x={10} y={0} width={580} height={150} fill="#F5C30D" />)}
       <g transform={`translate(0, ${contentOffsetY})`}>
-        {isEndRoute && <g transform={`translate(${params.b4Items?.length === 1 ? 31 : 0}, ${params.b4Items?.length === 1 ? -10 : 0})`}><path d={PathConfigs.stripeBig.d} fill="#CC0000" fillRule="evenodd" /></g>}
+        {isEndRoute && <path d={stripe.d} fill="#CC0000" />}
         {mainTextPaths.map((d, i) => (<path key={i} d={d} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />))}
         <path d={secondaryPath} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />
         {params.direction !== "end" && !params.hideArrow && (
