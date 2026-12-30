@@ -84,7 +84,9 @@ export function getRouteBadgeGroupWidth(params = {}) {
   return total;
 }
 
-function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
+// layer: "all" — усе разом; "background" — лише тло номерів (під смугою закінчення);
+// "foreground" — цифри, рамки та решта символів (поверх смуги)
+function RouteBadgeGroup({ params = {}, x = 0, y = 0, layer = "all" }) {
   const spacing = 20;
   const elements = [];
 
@@ -105,38 +107,43 @@ function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
     return textToPath(roadUABold, String(routeNumber), fontSize, centerX, centerY, "center", "middle");
   };
 
+  // === [C2] Хелпер: тло, рамка і цифра бейджа з урахуванням шару
+  const renderRouteBadge = (key, routeTypeStr, RectConfig, CircleConfig, textPath) => {
+    const colors = getColors(params.tableType, routeTypeStr, params.isTerminus, params.isTemporaryRoute);
+    const fillColor = colors.routeBox.background;
+    const frameColor = isPermanent && !isTemporaryLocally ? fillColor : colors.routeBox.frame;
+
+    const renderBox = (outerColor, innerColor) =>
+      routeTypeStr === "national" ? (
+        <CircleRenderer
+          config={CircleConfig}
+          outerColor={outerColor}
+          innerColor={innerColor}
+          cx={CircleConfig.outerRadius}
+          cy={CircleConfig.outerRadius}
+        />
+      ) : (
+        <RectRenderer config={RectConfig} outerColor={outerColor} innerColor={innerColor} x={0} y={0} />
+      );
+
+    return (
+      <g key={key} transform={`translate(${currentX}, 0)`}>
+        {layer !== "foreground" && renderBox(frameColor, fillColor)}
+        {/* Рамка іншого кольору, ніж тло, лишається поверх смуги, як на В.2 */}
+        {layer === "foreground" && frameColor !== fillColor && renderBox(frameColor, "none")}
+        {layer !== "background" && <path d={textPath} fill={colors.routeBox.text} />}
+      </g>
+    );
+  };
+
   // === [D] Хелпер: зрендерити один маршрутний бейдж (прямокутник/коло + текст)
   const pushRouteBadge = (key, routeTypeStr, routeNumber) => {
     if (!routeTypeStr || !routeNumber) return;
 
     const { RectConfig, CircleConfig } = getSingleRouteBadgeConfigs(routeTypeStr, routeNumber);
-    const colors = getColors(params.tableType, routeTypeStr, params.isTerminus, params.isTemporaryRoute);
-    const routeBoxFrameColor = isPermanent && !isTemporaryLocally ? colors.routeBox.background : colors.routeBox.frame;
-
     const textPath = buildBadgeTextPath(routeTypeStr, routeNumber, RectConfig, CircleConfig);
 
-    elements.push(
-      <g key={key} transform={`translate(${currentX}, 0)`}>
-        {routeTypeStr === "national" ? (
-          <CircleRenderer
-            config={CircleConfig}
-            outerColor={routeBoxFrameColor}
-            innerColor={colors.routeBox.background}
-            cx={CircleConfig.outerRadius}
-            cy={CircleConfig.outerRadius}
-          />
-        ) : (
-          <RectRenderer
-            config={RectConfig}
-            outerColor={routeBoxFrameColor}
-            innerColor={colors.routeBox.background}
-            x={0}
-            y={0}
-          />
-        )}
-        <path d={textPath} fill={colors.routeBox.text} />
-      </g>
-    );
+    elements.push(renderRouteBadge(key, routeTypeStr, RectConfig, CircleConfig, textPath));
 
     // зсув по X
     currentX += getSingleRouteBadgeWidth(routeTypeStr, routeNumber);
@@ -155,30 +162,8 @@ function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
   }, [mainType, mainHasNumber, mainConfigs, params.routeNumber]);
 
   if (mainType && mainHasNumber && mainConfigs) {
-    const colors = getColors(params.tableType, mainType, params.isTerminus, params.isTemporaryRoute);
-    const routeBoxFrameColor = isPermanent && !isTemporaryLocally ? colors.routeBox.background : colors.routeBox.frame;
-
     elements.push(
-      <g key="badge-main" transform={`translate(${currentX}, 0)`}>
-        {mainType === "national" ? (
-          <CircleRenderer
-            config={mainConfigs.CircleConfig}
-            outerColor={routeBoxFrameColor}
-            innerColor={colors.routeBox.background}
-            cx={mainConfigs.CircleConfig.outerRadius}
-            cy={mainConfigs.CircleConfig.outerRadius}
-          />
-        ) : (
-          <RectRenderer
-            config={mainConfigs.RectConfig}
-            outerColor={routeBoxFrameColor}
-            innerColor={colors.routeBox.background}
-            x={0}
-            y={0}
-          />
-        )}
-        <path d={mainTextPath} fill={colors.routeBox.text} />
-      </g>
+      renderRouteBadge("badge-main", mainType, mainConfigs.RectConfig, mainConfigs.CircleConfig, mainTextPath)
     );
     currentX += getSingleRouteBadgeWidth(mainType, params.routeNumber);
     currentX += spacing;
@@ -207,7 +192,7 @@ function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
     return textToPath(roadUABold, "4", fontSize, cx, cy, "center", "middle");
   }, [params.showEurovelo]);
 
-  if (params.showEurovelo) {
+  if (layer !== "background" && params.showEurovelo) {
     elements.push(
       <g key="eurovelo" transform={`translate(${currentX}, 0)`}>
         <RectRenderer
@@ -227,7 +212,7 @@ function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
   }
 
   // === [5] Велопарковка ===
-  if (params.showVeloParking) {
+  if (layer !== "background" && params.showVeloParking) {
     elements.push(
       <g key="veloParking" transform={`translate(${currentX}, 0) scale(${PathConfigs.veloParking.scale})`}>
         <path d={PathConfigs.veloParking.d} fill="#005187" fillRule="evenodd" />
@@ -237,7 +222,7 @@ function RouteBadgeGroup({ params = {}, x = 0, y = 0 }) {
   }
 
   // === [6] СТО ===
-  if (params.showVeloSTO) {
+  if (layer !== "background" && params.showVeloSTO) {
     elements.push(
       <g key="veloSTO" transform={`translate(${currentX}, 0) scale(${PathConfigs.veloSTO.scale})`}>
         <path d={PathConfigs.veloSTO.d} fill="#005187" fillRule="evenodd" />

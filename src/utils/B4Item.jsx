@@ -99,6 +99,7 @@ function B4Item({
     return textToPath(roadUAMedium, secondaryLine, fontSize2, textX, baselineY, "left", "visualX");
   }, [secondaryLine, fontSize2, textX, mainTextLines.length, applyYShift]);
 
+  const badgeParams = { ...params, isTerminus: isEndRoute, isTemporaryRoute: shouldShowTemporaryBg };
   const stripe = params.b4Items?.length === 1 ? PathConfigs.stripeB4 : PathConfigs.stripeB5B6;
 
   // === РЕНДЕР SVG (без змін) ===
@@ -106,7 +107,13 @@ function B4Item({
     <g transform={transform || `translate(${x}, ${y})`}>
       {shouldShowTemporaryBg && (isLast ? <path d={PathConfigs.temporaryRouteFooterBg.d} fill="#F5C30D" fillRule="evenodd" /> : <rect x={10} y={0} width={580} height={150} fill="#F5C30D" />)}
       <g transform={`translate(0, ${contentOffsetY})`}>
-        {isEndRoute && <path d={stripe.d} fill="#CC0000" />}
+        {/* Смуга перекриває сіре тло номера, але йде за написами й символами (п. 6.2.4.12) */}
+        {isEndRoute && (
+          <>
+            <RouteBadgeGroup params={badgeParams} x={routeBadgeX} y={35} layer="background" />
+            <path d={stripe.d} fill="#CC0000" />
+          </>
+        )}
         {mainTextPaths.map((d, i) => (<path key={i} d={d} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />))}
         <path d={secondaryPath} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />
         {params.direction !== "end" && !params.hideArrow && (
@@ -127,9 +134,10 @@ function B4Item({
           </g>
         )}
         <RouteBadgeGroup
-          params={{ ...params, isTerminus: isEndRoute, isTemporaryRoute: shouldShowTemporaryBg }}
+          params={badgeParams}
           x={routeBadgeX}
           y={35}
+          layer={isEndRoute ? "foreground" : "all"}
         />
       </g>
     </g>
