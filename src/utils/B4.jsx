@@ -7,61 +7,7 @@ import {
   getMinimalFontSizeAcrossB4Items,
   getAlignedTextXMap,
 } from "./TextLayout";
-import PathConfigs from "../config/PathConfigs";
-import { getRouteBadgeGroupWidth } from "../components/svg/RouteBadgeGroup";
-
-// === НОВА ЄДИНА ФУНКЦІЯ РОЗРАХУНКУ ЛЕЙАУТУ ===
-// Ця функція тепер є єдиним джерелом правди для розрахунку позицій
-function calculateB4ItemLayout(params) {
-  const xPadding = 40;
-  const arrow = PathConfigs.smallArrow;
-  const DIAGONAL_ARROW_WIDTH = 58.4;
-
-  const directionLayout = {
-    left: { arrowX: xPadding + (arrow.height - arrow.width) / 2 },
-    straight: { arrowX: xPadding },
-    "straight-left": { arrowX: xPadding - 3 },
-    right: { arrowX: 560 - arrow.width - (arrow.height - arrow.width) / 2},
-    "straight-right": { arrowX: 560 + 3 - DIAGONAL_ARROW_WIDTH },
-  };
-
-  const layout = directionLayout[params.direction] || {};
-  const arrowX = layout.arrowX ?? 0;
-
-  let iconKey = params.icon;
-  if (iconKey === "streetNetwork" && params.isUrbanCenter) {
-    iconKey = "cityCentre";
-  }
-  const icon = iconKey && PathConfigs[iconKey];
-
-  let textX = xPadding;
-  if (["left", "straight", "straight-left"].includes(params.direction)) {
-    const arrowWidthMap = {
-      straight: arrow.width,
-      left: arrow.height,
-      "straight-left": DIAGONAL_ARROW_WIDTH,
-    };
-    const arrowVisualWidth = arrowWidthMap[params.direction] || 0;
-    const directionCorrection = params.direction === "left" ? -7 : 0;
-    textX = arrowX + arrowVisualWidth + 20 + directionCorrection;
-  }
-
-  if (icon) {
-    textX += icon.width * icon.scale + 20;
-  }
-
-  const badgeGroupWidth = getRouteBadgeGroupWidth(params);
-
-  const arrowRightSpace = ["right", "straight-right"].includes(params.direction)
-    ? (params.direction === "right" ? arrow.height : DIAGONAL_ARROW_WIDTH) + 20 - 5
-    : 0;
-
-  const availableTextWidthMain = 520 - (textX - xPadding) - arrowRightSpace - badgeGroupWidth;
-  const availableTextWidthSecondary = 520 - (textX - xPadding) - arrowRightSpace;
-
-  return { textX, availableTextWidthMain, availableTextWidthSecondary };
-}
-
+import { getB4TextArea } from "./textArea";
 
 // === КОМПОНЕНТ ТАБЛИЧКИ B4 З КІЛЬКОМА НАПРЯМКАМИ ===
 function B4({ params }) {
@@ -90,7 +36,7 @@ function B4({ params }) {
   if (Array.isArray(params.b4Items)) {
     preparedItems = params.b4Items.map(item => {
       const mergedParams = { ...params, ...item };
-      const layout = calculateB4ItemLayout(mergedParams); // ВИКЛИКАЄМО НОВУ ФУНКЦІЮ
+      const layout = getB4TextArea(mergedParams);
       return { ...mergedParams, ...layout };
     });
   }
@@ -103,7 +49,7 @@ function B4({ params }) {
       const alignedX = alignedTextXMap.get(index);
       if (alignedX) {
         // Якщо є вирівнювання, ПЕРЕРАХОВУЄМО ширину з новими даними
-        const newLayout = calculateB4ItemLayout({ ...item, textX: alignedX, alignedTextX: alignedX });
+        const newLayout = getB4TextArea({ ...item, textX: alignedX, alignedTextX: alignedX });
         return { ...item, ...newLayout };
       }
       return item;

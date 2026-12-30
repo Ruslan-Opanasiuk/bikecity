@@ -7,6 +7,7 @@ import CircleRenderer from "./CircleRenderer";
 import PathConfigs from "../config/PathConfigs";
 import RectConfigs from "../config/RectConfigs";
 import CircleConfigs from "../config/CircleConfigs";
+import { getBigArrowTransform } from "./arrowLayout";
 import getColors from "../config/colorConfig.jsx";
 // base64-дані Bold-файла
 import boldData from "../utils/export/RoadUA-Bold.ttf.base64?raw";
@@ -24,18 +25,6 @@ function B1({ params }) {
   const circleConfig = CircleConfigs["E5B1"];
   const isDouble = +params.routeNumber >= 10;
   const rectConfig = isDouble ? RectConfigs["E4B1"] : RectConfigs["E3B1"];
-
-  const rotationMap = {
-    straight: 0,
-    right: 90,
-    left: -90,
-    "straight-right": 45,
-    "straight-left": -45,
-  };
-  const rotation = rotationMap[params.direction];
-
-  const scale = 105 / PathConfigs.bigArrow.height;
-  const xShift = mainConfig.outerWidth / 2 - (PathConfigs.bigArrow.width * scale) / 2;
 
   const scale1 = 100 / PathConfigs.eurovelo.height;
   const xShift1 = mainConfig.outerWidth / 2 - (PathConfigs.eurovelo.width * scale1) / 2;
@@ -83,7 +72,7 @@ function B1({ params }) {
             outerColor={colors.routeBox.frame}
             innerColor={colors.routeBox.background}
             cx={mainConfig.outerWidth / 2}
-            cy={46 + circleConfig.outerRadius - 4}
+            cy={blockCenterY}
           />
         ) : params.numberType === "eurovelo" ? (
           <path
@@ -110,17 +99,11 @@ function B1({ params }) {
           fill={colors.routeBox.text} />
 
         {/* 4. Стрілка напрямку */}
-        <g
-          transform={`
-            translate(${xShift}, 160)
-            rotate(${rotation} ${
-            (PathConfigs.bigArrow.width * scale) / 2
-          } ${(PathConfigs.bigArrow.height * scale) / 2})
-            scale(${scale})
-          `}
-        >
-          <path d={PathConfigs.bigArrow.d} fill={colors.symbolColor} />
-        </g>
+        <path
+          d={PathConfigs.bigArrow.d}
+          fill={colors.symbolColor}
+          transform={getBigArrowTransform(params.direction, mainConfig.outerWidth, 160)}
+        />
     </svg>
   );
 }

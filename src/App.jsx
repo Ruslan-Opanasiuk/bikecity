@@ -16,18 +16,13 @@ import {
   defaultB7Params,
 } from "./config/defaultParams";
 
-import { computeTextLayout } from "./utils/TextLayout";
-import { getRouteBadgeGroupWidth } from "./components/svg/RouteBadgeGroup";
+import { isTextTooLong } from "./utils/textArea";
 
 const defaultG1Params = {
   numberType: 'national',
   routeNumber: '',
   markingType: 'Спільна смуга вело та маршрутного транспорту',
 };
-
-const ribbonOrCircleIcons = new Set([
-  "cityCentre", "bridge", "interchange", "bicycleRoute", "district", "other", "water", "streetNetwork"
-]);
 
 const BicycleIconInFrame = () => {
   const icon = PathConfigs.bicycle;
@@ -52,7 +47,6 @@ function App() {
   const [signType, setSignType] = useState("B1");
   const [params, setParams] = useState(defaultB1B3Params);
   const [signSize, setSignSize] = useState(null);
-  const [isTooLongArr, setIsTooLongArr] = useState([]);
 
   const isB1toB3 = ["B1", "B2", "B3"].includes(signType);
   const isB4orB7 = ["B4", "B7"].includes(signType);
@@ -98,37 +92,9 @@ function App() {
     }
   }, [params.tableType]);
 
-  useEffect(() => {
-    if (isB4orB7 && safeParams.b4Items) {
-      const newIsTooLongArr = safeParams.b4Items.map(itemParams => {
-        const iconKey = itemParams.icon === "streetNetwork" && itemParams.isUrbanCenter ? "cityCentre" : itemParams.icon;
-        const iconConfig = iconKey ? PathConfigs[iconKey] : null;
-        const isRibbonOrCircle = !ribbonOrCircleIcons.has(iconKey);
-        const temporaryOffset = itemParams.isTemporaryRoute ? 63 : 0;
-        
-        const textX = (isRibbonOrCircle ? 136 + ((iconConfig?.width || 0) * (iconConfig?.scale2 || 1)) + 20 : 136) + temporaryOffset;
-        const badgeGroupWidth = getRouteBadgeGroupWidth({ ...safeParams, ...itemParams });
-        const availableTextWidthMain = 600 - 28 - textX - badgeGroupWidth;
-        const availableTextWidthSecondary = 600 - 28 - textX;
-        
-        const layout = computeTextLayout({
-          ...safeParams,
-          ...itemParams,
-          textX,
-          availableTextWidthMain,
-          availableTextWidthSecondary,
-        });
-        
-        const shouldBeBlocked = layout.isOverflowing && 
-                                (layout.mainTextLines.length > 1 || itemParams.icon === "water");
-
-        return shouldBeBlocked;
-      });
-      setIsTooLongArr(newIsTooLongArr);
-    } else {
-      setIsTooLongArr([]);
-    }
-}, [isB4orB7, safeParams]);
+  const isTooLongArr = isB4orB7
+    ? (safeParams.b4Items || []).map((itemParams) => isTextTooLong(itemParams, signType === "B7"))
+    : [];
 
   return (
     <div className="min-h-screen bg-gray-50 px-4">

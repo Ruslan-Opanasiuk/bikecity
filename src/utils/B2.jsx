@@ -69,7 +69,7 @@ function B2({ params }) {
               outerColor={colors.routeBox.frame}
               innerColor={TERMINUS_GRAY}
               cx={badgeCenterX}
-              cy={160 + circleConfig.outerRadius - 4}
+              cy={badgeCenterY}
             />
           ) : (
             <RectRenderer
@@ -101,7 +101,7 @@ function B2({ params }) {
             outerColor={colors.routeBox.frame}
             innerColor="none"
             cx={badgeCenterX}
-            cy={160 + circleConfig.outerRadius - 4}
+            cy={badgeCenterY}
           />
         ) : params.numberType === "eurovelo" ? (
           <path

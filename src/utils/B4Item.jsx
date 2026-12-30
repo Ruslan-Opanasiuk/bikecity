@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import opentype from "opentype.js";
 import PathConfigs from "../config/PathConfigs";
+import { getArrowLayout } from "./arrowLayout";
 import { computeTextLayout } from "./TextLayout";
 import RouteBadgeGroup from "../components/svg/RouteBadgeGroup";
 import { textToPath } from "../utils/textToPath";
@@ -15,7 +16,6 @@ const roadUAMedium = opentype.parse(mediumBuf);
 const BASE_FONT_SIZE_PRIMARY = 38;
 const BASE_FONT_SIZE_SECONDARY = 20;
 const FONT_VISUAL_HEIGHT_COEFF = 96 / 76;
-const DIAGONAL_ARROW_WIDTH = 58.4;
 
 function B4Item({
   params,
@@ -46,31 +46,8 @@ function B4Item({
 
   
   const arrow = PathConfigs.smallArrow;
-  const directionLayout = {
-    left: { rotation: -90, arrowX: 40 + (arrow.height - arrow.width) / 2 },
-    straight: { rotation: 0, arrowX: 40 },
-    "straight-left": { rotation: -45, arrowX: 40 - 3 },
-    right: { rotation: 90, arrowX: 560 - arrow.width - (arrow.height - arrow.width) / 2 },
-    "straight-right": { rotation: 45, arrowX: 560 + 3 - DIAGONAL_ARROW_WIDTH },
-  };
-
-  const layout = directionLayout[params.direction] || {};
-  const rotation = layout.rotation || 0;
-  const arrowX = layout.arrowX ?? 0;
-  const arrowY = 75 - arrow.height / 2;
-  const iconX = 40 + (
-  ["left", "straight", "straight-left"].includes(params.direction) 
-    ? (layout.arrowX - 40) + 
-      ({
-        straight: arrow.width, 
-        left: arrow.height, 
-        "straight-left": DIAGONAL_ARROW_WIDTH
-      }[params.direction] || 0) + 
-      20 + (params.direction === "left" ? -7 : 0) // <--- РЕМАРКА ТУТ
-    : 0
-);
-
-
+  const arrowLayout = getArrowLayout(params.direction);
+  const iconX = arrowLayout.contentX;
 
   // === РОЗРАХУНОК ТЕКСТОВОГО ЛЕЯУТУ ===
   const {
@@ -100,6 +77,8 @@ function B4Item({
   }, [secondaryLine, fontSize2, textX, mainTextLines.length, applyYShift]);
 
   const badgeParams = { ...params, isTerminus: isEndRoute, isTemporaryRoute: shouldShowTemporaryBg };
+  // Верх позначок на рівні верху назви (Рисунок Ж.4); біля водойм назву піднято на 10 мм заради хвилі
+  const badgeY = params.icon === "water" ? 25 : 35;
   const stripe = params.b4Items?.length === 1 ? PathConfigs.stripeB4 : PathConfigs.stripeB5B6;
 
   // === РЕНДЕР SVG (без змін) ===
@@ -110,14 +89,14 @@ function B4Item({
         {/* Смуга перекриває сіре тло номера, але йде за написами й символами (п. 6.2.4.12) */}
         {isEndRoute && (
           <>
-            <RouteBadgeGroup params={badgeParams} x={routeBadgeX} y={35} layer="background" />
+            <RouteBadgeGroup params={badgeParams} x={routeBadgeX} y={badgeY} layer="background" />
             <path d={stripe.d} fill="#CC0000" />
           </>
         )}
         {mainTextPaths.map((d, i) => (<path key={i} d={d} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />))}
         <path d={secondaryPath} fill="black" style={{ fontFeatureSettings: '"ss02"' }} />
-        {params.direction !== "end" && !params.hideArrow && (
-          <g transform={`translate(${arrowX}, ${arrowY}) rotate(${rotation} ${arrow.width / 2} ${arrow.height / 2}) scale(${arrow.scale})`}>
+        {arrowLayout.transform && !params.hideArrow && (
+          <g transform={`translate(${arrowLayout.x}, ${arrowLayout.y}) ${arrowLayout.transform}`}>
             <path d={arrow.d} fill="black" />
           </g>
         )}
@@ -136,7 +115,7 @@ function B4Item({
         <RouteBadgeGroup
           params={badgeParams}
           x={routeBadgeX}
-          y={35}
+          y={badgeY}
           layer={isEndRoute ? "foreground" : "all"}
         />
       </g>

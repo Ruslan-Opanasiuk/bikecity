@@ -12,23 +12,11 @@ import VeloRouteInputGroup from "./VeloRouteInputGroup";
 import locationTerms from "../../config/locationTerms";
 import PathConfigs from "../../config/PathConfigs";
 import MultiColorPathConfigs from "../../config/MultiColorPathConfigs";
-import { computeTextLayout } from "../../utils/TextLayout";
-import { getRouteBadgeGroupWidth } from "../svg/RouteBadgeGroup";
+import { isTextTooLong } from "../../utils/textArea";
 
 // ============================================================================
 // Constants & Helper Components
 // ============================================================================
-
-const ribbonOrCircleIcons = new Set([
-  "cityCentre",
-  "bridge",
-  "interchange",
-  "bicycleRoute",
-  "district",
-  "other",
-  "water",
-  "streetNetwork",
-]);
 
 const MultiColorSignPreview = ({ config, size = 24 }) => (
   <svg width={size} height={size} viewBox={config.viewBox}>
@@ -158,32 +146,8 @@ function B4B7ItemSettings({
     setTextOverflowMessage(null);
   };
 
-  const checkOverflowForSpeculativeParams = (speculativeParams) => {
-    const iconKey =
-      speculativeParams.icon === "streetNetwork" && speculativeParams.isUrbanCenter
-        ? "cityCentre"
-        : speculativeParams.icon;
-    const iconConfig = iconKey ? PathConfigs[iconKey] : null;
-    const isRibbonOrCircle = !ribbonOrCircleIcons.has(iconKey);
-    const temporaryOffset = speculativeParams.isTemporaryRoute ? 63 : 0;
-
-    const textX =
-      (isRibbonOrCircle
-        ? 136 + (iconConfig?.width || 0) * (iconConfig?.scale2 || 1) + 20
-        : 136) + temporaryOffset;
-    const badgeGroupWidth = getRouteBadgeGroupWidth(speculativeParams);
-    const availableTextWidthMain = 600 - 28 - textX - badgeGroupWidth;
-    const availableTextWidthSecondary = 600 - 28 - textX;
-
-    const layout = computeTextLayout({
-      ...speculativeParams,
-      textX,
-      availableTextWidthMain,
-      availableTextWidthSecondary,
-    });
-
-    return layout.isOverflowing;
-  };
+  const checkOverflowForSpeculativeParams = (speculativeParams) =>
+    isTextTooLong(speculativeParams, isB7);
 
   const canOpenExtraRoute = (p, which /* 1 | 2 */) => {
     const showKey = which === 1 ? "showExtraRoute1" : "showExtraRoute2";
@@ -759,10 +723,10 @@ function B4B7ItemSettings({
               className={inputClasses}
             />
           </FormRow>
-          {textOverflowMessage && (
+          {(textOverflowMessage || isTooLong) && (
             <FormRow>
               <p className="mt-1 text-xs text-red-500">
-                {textOverflowMessage}
+                {textOverflowMessage || "Текст занадто довгий"}
               </p>
             </FormRow>
           )}

@@ -1,22 +1,7 @@
 import opentype from "opentype.js";
 
-/**
- * Перетворює текст у SVG-path з вирівнюванням, з підтримкою візуального центрування (наприклад, по H або x).
- *
- * @param {opentype.Font} font
- * @param {string} text
- * @param {number} fontSize
- * @param {number} anchorX
- * @param {number} anchorY
- * @param {'left'|'center'|'right'} hAlign
- * @param {'baseline'|'middle'|'top'|'bottom'|'visualH'|'visualx'} vAlign
- * @returns {string} pathData
- */
-export function textToPath(
-  font, text, fontSize,
-  anchorX, anchorY,
-  hAlign = "left", vAlign = "baseline"
-) {
+/** Контур напису від x = 0 на базовій лінії, без кернінгу. */
+export function buildTextPath(font, text, fontSize) {
   const scale = fontSize / font.unitsPerEm;
   const path = new opentype.Path();
   let x = 0;
@@ -36,6 +21,27 @@ export function textToPath(
     x += glyph.advanceWidth * scale;
   }
 
+  return path;
+}
+
+/**
+ * Перетворює текст у SVG-path з вирівнюванням, з підтримкою візуального центрування (наприклад, по H або x).
+ *
+ * @param {opentype.Font} font
+ * @param {string} text
+ * @param {number} fontSize
+ * @param {number} anchorX
+ * @param {number} anchorY
+ * @param {'left'|'center'|'right'} hAlign
+ * @param {'baseline'|'middle'|'top'|'bottom'|'visualH'|'visualx'} vAlign
+ * @returns {string} pathData
+ */
+export function textToPath(
+  font, text, fontSize,
+  anchorX, anchorY,
+  hAlign = "left", vAlign = "baseline"
+) {
+  const path = buildTextPath(font, text, fontSize);
   const { x1, y1, x2, y2 } = path.getBoundingBox();
 
   let dx;

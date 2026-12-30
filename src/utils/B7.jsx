@@ -124,6 +124,7 @@ function B7({ params }) {
     // Це забезпечує, що доступна ширина для тексту розраховується від фактичної початкової позиції.
     const badgeGroupWidth = getRouteBadgeGroupWidth(finalParams);
     finalParams.availableTextWidthMain = 600 - 28 - finalParams.textX - badgeGroupWidth;
+    finalParams.availableTextWidthSecondary = 600 - 28 - finalParams.textX - 8;
     
     // Обчислюємо повний текстовий макет для поточного елемента
     const layout = computeTextLayout(finalParams);

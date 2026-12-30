@@ -1,24 +1,27 @@
 import transliterate from "./transliterate";
   import PathConfigs from "../config/PathConfigs";
   import locationTerms from "../config/locationTerms";
-  import measureText from "./measureText";
+  import { drawnTextWidth } from "./drawnTextWidth";
 
   // === [0] КОНСТАНТИ ===
   const BASE_FONT_SIZE_PRIMARY = 38;
   const BASE_FONT_SIZE_SECONDARY = 20; // Базовий розмір для англійського тексту
   const FONT_VISUAL_HEIGHT_COEFF = 96 / 76;
 
+  // Від назви до номера маршруту чи значка (Рисунки Ж.4, Ж.5)
+  const BADGE_GAP = 20;
+
   // Нова константа для буфера виявлення переповнення (можна підібрати експериментально)
   const OVERFLOW_DETECTION_BUFFER = 10; // наприклад, 10 пікселів
 
   // === [1] Масштабування тексту під ширину ===
-  function scaleFontToFit(text, font, maxWidth, baseSize, minRatio) {
-    const measured = measureText(text, font);
-    if (measured.width <= maxWidth) {
+  function scaleFontToFit(text, weight, maxWidth, baseSize, minRatio) {
+    const width = drawnTextWidth(text, weight, baseSize);
+    if (width <= maxWidth) {
       return { size: baseSize, ratio: 1 };
     }
 
-    const scaleRatio = maxWidth / measured.width;
+    const scaleRatio = maxWidth / width;
     const clampedRatio = Math.max(scaleRatio, minRatio);
 
     return {
@@ -91,7 +94,7 @@ const mainTextRaw = isOnlySymbol
     // Спочатку пробуємо масштабувати повний текст з мінімальним коефіцієнтом 0.5
     let resultFull = scaleFontToFit(
       secondaryLineToRender,
-      "28px RoadUA-Medium",
+      "medium",
       availableTextWidthSecondary,
       baseFontSizeSecondaryAdjusted,
       0.5 // Завжди дозволяємо зменшення до 50%
@@ -114,7 +117,7 @@ const mainTextRaw = isOnlySymbol
             // Пробуємо масштабувати коротку версію до 50%
             let resultShort = scaleFontToFit(
                 secondaryLineShort,
-                "28px RoadUA-Medium",
+                "medium",
                 availableTextWidthSecondary,
                 baseFontSizeSecondaryAdjusted,
                 0.5
@@ -145,8 +148,8 @@ const mainTextRaw = isOnlySymbol
     // Визначаємо мінімально допустимий розмір шрифту
     const minFontSize1 = baseFontSizeMain * 0.7;
 
-    const measuredMainText = measureText(mainTextRaw, `${baseFontSizeMain}px RoadUA-Bold`);
-    const actualRatioMain = availableTextWidthMain / measuredMainText.width;
+    const actualRatioMain =
+      availableTextWidthMain / drawnTextWidth(mainTextRaw, "bold", baseFontSizeMain);
 
     // --- ЗМІНА ТУТ: Логіка для блокування розбиття на два рядки для водних об'єктів ---
     const shouldAllowTwoLines = params.icon !== "water"; // Прапорець, що дозволяє розбиття
@@ -162,7 +165,7 @@ const mainTextRaw = isOnlySymbol
 
       const r1 = scaleFontToFit(
         mainTextLines[0],
-        `${baseFontSizeMain}px RoadUA-Bold`,
+        "bold",
         availableTextWidthMain,
         baseFontSizeMain,
         0.7
@@ -170,7 +173,7 @@ const mainTextRaw = isOnlySymbol
 
       const r2 = scaleFontToFit(
         mainTextLines[1],
-        `${baseFontSizeMain}px RoadUA-Bold`,
+        "bold",
         availableTextWidthMain,
         baseFontSizeMain,
         0.7
@@ -182,13 +185,10 @@ const mainTextRaw = isOnlySymbol
     }
 
     // === [3.5] Розміщення бейджу маршруту ===
-    const measuredLines = mainTextLines.map((line) =>
-      measureText(line, `${fontSize1}px RoadUA-Bold`)
+    const maxTextWidth = Math.max(
+      ...mainTextLines.map((line) => drawnTextWidth(line, "bold", fontSize1))
     );
-    const maxTextWidth = Math.max(...measuredLines.map((m) => m.width));
-    const badgeGap = params.isB7 ? 13 : 15;
-
-    const routeBadgeX = textX + maxTextWidth + badgeGap;
+    const routeBadgeX = textX + maxTextWidth + BADGE_GAP;
 
     // === [3.6] Хвилі для іконки water ===
     const showWave = icon === "water";
