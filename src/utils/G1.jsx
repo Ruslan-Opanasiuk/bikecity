@@ -1,10 +1,7 @@
 import React, { useMemo } from "react";
 import opentype from "opentype.js";
-import { textToPath } from "./textToPath";
-import RectRenderer from "./RectRenderer";
-import CircleRenderer from "./CircleRenderer";
-import RectConfigs from "../config/RectConfigs";
-import CircleConfigs from "../config/CircleConfigs";
+import { buildTextPath } from "./textToPath";
+import { getG1Config } from "../config/g1Config";
 
 // Завантажуємо та парсимо шрифт один раз для оптимізації
 import boldData from "../utils/export/RoadUA-Bold.ttf.base64?raw";
@@ -49,39 +46,22 @@ function G1({ params }) {
       colors = { frame: '#0075ed', background: '#0075ed', text: '#FFFFFF' };
   }
 
-  // --- 2. Визначення форми та конфігурації знака ---
+  // --- 2. Форма та розміри знака ---
   const isNational = numberType === 'national';
-  const isDoubleDigit = String(routeNumber).length > 1;
+  const {
+    width, height, radiusX, radiusY, frameX, frameY, digitHeight, digitBaseHeight,
+  } = getG1Config(numberType, routeNumber);
 
-  const mainConfig = isNational
-    ? CircleConfigs.G1
-    : isDoubleDigit
-    ? RectConfigs.longG1
-    : RectConfigs.shortG1;
-
-  const width = isNational ? mainConfig.outerRadius * 2 : mainConfig.outerWidth;
-  const height = isNational ? mainConfig.outerRadius * 2 : mainConfig.outerHeight;
-  
-  // --- 3. Розрахунок параметрів тексту ---
-  // ЗМІНА ТУТ: Розмір шрифту тепер залежить від типу маршруту
-  const fontSize = isNational ? (326 / 0.7) : (350 / 0.7);
-  const textX = width / 2;
-  const textY = height / 2;
-  
-  // Генеруємо SVG-контур для тексту
-  const glyphPath = useMemo(
-    () =>
-      textToPath(
-        roadUABold,
-        String(routeNumber),
-        fontSize,
-        textX,
-        textY,
-        "center",
-        "middle"
-      ),
-    [routeNumber, fontSize, textX, textY]
-  );
+  // --- 3. Цифри: кожна рівно digitHeight заввишки, номер по центру знака ---
+  const digits = useMemo(() => {
+    const fontSize = digitBaseHeight / 0.7;
+    const path = buildTextPath(roadUABold, String(routeNumber), fontSize, digitHeight);
+    const { x1, y1, x2, y2 } = path.getBoundingBox();
+    return {
+      d: path.toPathData(2),
+      transform: `translate(${width / 2 - (x1 + x2) / 2}, ${height / 2 - (y1 + y2) / 2})`,
+    };
+  }, [routeNumber, width, height, digitHeight, digitBaseHeight]);
 
   // --- 4. Рендер SVG ---
   return (
@@ -91,26 +71,22 @@ function G1({ params }) {
       xmlns="http://www.w3.org/2000/svg"
     >
       {isNational ? (
-        <CircleRenderer
-          config={mainConfig}
-          outerColor={colors.frame}
-          innerColor={colors.background}
-          cx={textX}
-          cy={textY}
-        />
+        <ellipse cx={width / 2} cy={height / 2} rx={width / 2} ry={height / 2} fill={colors.background} />
       ) : (
-        <RectRenderer
-          config={mainConfig}
-          outerColor={colors.frame}
-          innerColor={colors.background}
-          x={0}
-          y={0}
-        />
+        <>
+          <rect width={width} height={height} rx={radiusX} ry={radiusY} fill={colors.frame} />
+          <rect
+            x={frameX}
+            y={frameY}
+            width={width - 2 * frameX}
+            height={height - 2 * frameY}
+            rx={radiusX - frameX}
+            ry={radiusY - frameY}
+            fill={colors.background}
+          />
+        </>
       )}
-      <path 
-        d={glyphPath} 
-        fill={colors.text} 
-      />
+      <path d={digits.d} transform={digits.transform} fill={colors.text} />
     </svg>
   );
 }

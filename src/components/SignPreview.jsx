@@ -121,7 +121,7 @@ function SignPreview({ signType, params, setSignSize, mode = "preview" }) {
     // --- ЗМІНА 2: Оновлений блок рендерингу для G1 ---
     if (signType === "G1") {
       const g1Sign = <G1 params={params} />;
-      const g1ScaleFactor = 0.2; // Масштаб для маленького прев'ю знака
+      const g1ScaleFactor = 0.15; // Масштаб для маленького прев'ю знака
       const MARKING_BASE_WIDTH = 400;
       const MARKING_BASE_HEIGHT = 125;
 

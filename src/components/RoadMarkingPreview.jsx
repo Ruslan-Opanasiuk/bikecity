@@ -1,7 +1,6 @@
 import React from 'react';
 import PathConfigs from '../config/PathConfigs';
-import RectConfigs from '../config/RectConfigs';
-import CircleConfigs from '../config/CircleConfigs';
+import { getG1Config } from '../config/g1Config';
 import G1 from '../utils/G1';
 import DimensionRuler from './svg/DimensionRuler';
 
@@ -27,18 +26,20 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
   const showSecondArrow = isTwoDirections && secondArrowType && secondArrowType !== 'none';
   const secondArrowToRender = showSecondArrow ? PathConfigs[secondArrowType] : null;
 
-  const isNational = numberType === 'national';
-  const isDoubleDigit = String(routeNumber).length > 1;
-  const mainConfig = isNational ? CircleConfigs.G1 : isDoubleDigit ? RectConfigs.longG1 : RectConfigs.shortG1;
+  const g1Size = getG1Config(numberType, routeNumber);
   const pathColor = g1Params?.numberType === 'temporary' ? '#fec100' : '#FFFFFF';
 
-  const g1OriginalWidth = mainConfig ? (isNational ? mainConfig.outerRadius * 2 : mainConfig.outerWidth) : 0;
-  const g1OriginalHeight = mainConfig ? (isNational ? mainConfig.outerRadius * 2 : mainConfig.outerHeight) : 0;
-  const finalRotatedG1Width = g1OriginalHeight * g1Scale;
-  const finalRotatedG1Height = g1OriginalWidth * g1Scale;
+  const secondG1Size = getG1Config(secondNumberType, secondRouteNumber);
+  // Два знаки поруч вирівняні по правому краю, тож відступи рахуються від довшого
+  const finalRotatedG1Width =
+    (isTwoDirections ? Math.max(g1Size.height, secondG1Size.height) : g1Size.height) * g1Scale;
+  const finalRotatedG1Height = g1Size.width * g1Scale;
   
   const canvasWidth = 400;
   const canvasHeight = 100;
+
+  // Розмітка по центру полотна; xCoords закінчується правим краєм останнього елемента
+  const centerX = (xCoords) => (canvasWidth - xCoords[xCoords.length - 1]) / 2;
 
   
   // Логіка для визначення, яку стрілку малювати
@@ -52,37 +53,24 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
     arrowSideR: 47,
     arrowStraightSideR: 40,
   };
+  // Два номери поруч: 0,10 м між ними (Рисунок В.8), 1 одиниця = 0,02 м
+  const firstSignBottom = canvasHeight / 2 - 2.5;
+  const secondSignTop = canvasHeight / 2 + 2.5;
+
   const lst1 = {
-    arrowStraight: 42.5-finalRotatedG1Height/2-10,
-    arrowSide: 42.5-finalRotatedG1Height/2-22,
-    arrowStraightSide: 42-finalRotatedG1Height/2-22,
+    arrowStraight: firstSignBottom-finalRotatedG1Height/2-10,
+    arrowSide: firstSignBottom-finalRotatedG1Height/2-22,
+    arrowStraightSide: firstSignBottom-0.5-finalRotatedG1Height/2-22,
   };
 
 
-  // 1. Визначаємо, чи є другий номер національним та двозначним
-  const isSecondNational = secondNumberType === 'national';
-  const isSecondDoubleDigit = String(secondRouteNumber || '').length > 1;
-
-  // 2. Обираємо правильну конфігурацію (коло або прямокутник)
-  const secondMainConfig = isSecondNational
-    ? CircleConfigs.G1
-    : isSecondDoubleDigit
-    ? RectConfigs.longG1
-    : RectConfigs.shortG1;
-
-  // 3. Отримуємо його оригінальну ширину
-  const secondG1OriginalWidth = secondMainConfig 
-    ? (isSecondNational ? secondMainConfig.outerRadius * 2 : secondMainConfig.outerWidth) 
-    : 0;
-    
-  // 4. Ось фінальний розрахунок висоти повернутого знака
-  const finalRotatedSecondG1Height = secondG1OriginalWidth * g1Scale;
-
+  // Висота другого знака після повороту
+  const finalRotatedSecondG1Height = secondG1Size.width * g1Scale;
 
   const lst2 = {
-    arrowStraight: 56.5+finalRotatedSecondG1Height/2-10,
-    arrowSideR: 56.5+finalRotatedSecondG1Height/2-3,
-    arrowStraightSideR: 56.5+finalRotatedSecondG1Height/2-9.5,
+    arrowStraight: secondSignTop+finalRotatedSecondG1Height/2-10,
+    arrowSideR: secondSignTop+finalRotatedSecondG1Height/2-3,
+    arrowStraightSideR: secondSignTop+finalRotatedSecondG1Height/2-9.5,
   };
 
 
@@ -91,9 +79,9 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
     
     case 'Спільна смуга вело та маршрутного транспорту': {
 
-      const xCoords = [0, 100, 130, 130+finalRotatedG1Width, 160+finalRotatedG1Width,  310+finalRotatedG1Width]; 
+      const xCoords = [0, 100, 122.5, 122.5+finalRotatedG1Width, 145+finalRotatedG1Width, 295+finalRotatedG1Width]; 
       const calculationResult = finalRotatedG1Width * 2 / 100;
-      const dimensionLabels = ['2.00', '0.60', calculationResult.toFixed(2), '0.60', '3.00'];
+      const dimensionLabels = ['2.00', '0.45', calculationResult.toFixed(2), '0.45', '3.00'];
 
       return (
         <svg
@@ -104,7 +92,7 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
           {/* --- Основне полотно розмітки --- */}
           <g>
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(30, 0)">
+            <g transform={`translate(${centerX(xCoords)}, 0)`}>
               
               {/* Велосипед */}
               <g transform={`translate(0, ${(canvasHeight - gBicycle1.height) / 2})`}>
@@ -112,14 +100,14 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
               </g>
 
               {/* Знак G1 */}
-              <g transform={`translate(${30 + finalRotatedG1Width + gBicycle1.width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}>
+              <g transform={`translate(${22.5 + finalRotatedG1Width + gBicycle1.width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}>
                 <g transform={`scale(${g1Scale}) rotate(90)`}>
                   {g1Sign}
                 </g>
               </g>
 
               {/* Стрілка */}
-              <g transform={`translate(${60 + finalRotatedG1Width + gBicycle1.width}, ${(canvasHeight - gA.height) / 2})`}>
+              <g transform={`translate(${45 + finalRotatedG1Width + gBicycle1.width}, ${(canvasHeight - gA.height) / 2})`}>
                 <path d={gA.d} fill={pathColor} fillRule="evenodd"/>
               </g>
 
@@ -140,20 +128,24 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
     }
       
     case 'Велопішохідна доріжка / зона': {
-      const xCoords = [0, finalRotatedG1Width, finalRotatedG1Width+22.5, finalRotatedG1Width+142.5]; 
+      // Номер між піктограмами, по 0,30 м з обох боків (Рисунок В.2)
+      const gap = 15;
+      const signX = gBicycle2.width + gap;
+      const peopleX = signX + finalRotatedG1Width + gap;
+      const xCoords = [0, gBicycle2.width, signX, signX + finalRotatedG1Width, peopleX, peopleX + people.width];
       const calculationResult = finalRotatedG1Width * 2 / 100;
-      const dimensionLabels = [calculationResult.toFixed(2), '0.45', '2.40'];
+      const dimensionLabels = ['1.00', '0.30', calculationResult.toFixed(2), '0.30', '1.10'];
       return (
         <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-          <g transform="translate(113.75, 0)">
-            <g transform={`translate(${finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}>
-              <g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g>
-            </g>
-            <g transform={`translate(${finalRotatedG1Width+22.5}, ${(canvasHeight - gBicycle2.height) / 2})`}>
+          <g transform={`translate(${centerX(xCoords)}, 0)`}>
+            <g transform={`translate(0, ${(canvasHeight - gBicycle2.height) / 2})`}>
               <path d={gBicycle2.d} fill={pathColor} fillRule="evenodd"/>
             </g>
-            <g transform={`translate(${finalRotatedG1Width+gBicycle2.width+37.5}, ${(canvasHeight - people.height) / 2})`}>
+            <g transform={`translate(${signX + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}>
+              <g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g>
+            </g>
+            <g transform={`translate(${peopleX}, ${(canvasHeight - people.height) / 2})`}>
               <path d={people.d} fill={pathColor} fillRule="evenodd"/>
             </g>
             {showDimensions && (
@@ -186,15 +178,15 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
         // Варіант зі стрілкою (старий B.4)
         <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-          <g transform="translate(55, 0)">
+          <g transform={`translate(${centerX(xCoords2)}, 0)`}>
             <g transform={`translate(0, ${(canvasHeight - chevron.height) / 2})`}><path d={chevron.d} fill={pathColor} fillRule="evenodd"/></g>
             <g transform={`translate(${9 + chevron.width}, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
             
-              <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${42.5-finalRotatedG1Height+3})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
-              {showArrow && arrowToRender && <g transform={`translate(${41.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${lst1[arrowType]+3})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${firstSignBottom-finalRotatedG1Height})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
+              {showArrow && arrowToRender && <g transform={`translate(${41.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${lst1[arrowType]})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
 
-              <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${56.5-1})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
-              {showSecondArrow && secondArrowToRender && <g transform={`translate(${41.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${lst2[secondArrowType]-1})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${secondSignTop})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
+              {showSecondArrow && secondArrowToRender && <g transform={`translate(${41.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${lst2[secondArrowType]})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
             
             
             
@@ -214,7 +206,7 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
         // Варіант зі стрілкою (старий B.4)
         <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-          <g transform="translate(55, 0)">
+          <g transform={`translate(${centerX(xCoords2)}, 0)`}>
             <g transform={`translate(0, ${(canvasHeight - chevron.height) / 2})`}><path d={chevron.d} fill={pathColor} fillRule="evenodd"/></g>
             <g transform={`translate(${9 + chevron.width}, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
             <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
@@ -239,7 +231,7 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
         // Варіант без стрілки (старий B.3)
         <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-          <g transform="translate(72.5, 0)">
+          <g transform={`translate(${centerX(xCoords)}, 0)`}>
             <g transform={`translate(0, ${(canvasHeight - chevron.height) / 2})`}><path d={chevron.d} fill={pathColor} fillRule="evenodd"/></g>
             <g transform={`translate(${9 + chevron.width}, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
             <g transform={`translate(${31.5 + chevron.width + gBicycle1.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
@@ -275,14 +267,14 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
  
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(91.25, 0)">
+            <g transform={`translate(${centerX(xCoords2)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
               
-              <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${42.5-finalRotatedG1Height+3})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
-              {showArrow && arrowToRender && <g transform={`translate(${31.5 + gBicycle1.width + finalRotatedG1Width}, ${lst1[arrowType]+3})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${firstSignBottom-finalRotatedG1Height})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
+              {showArrow && arrowToRender && <g transform={`translate(${31.5 + gBicycle1.width + finalRotatedG1Width}, ${lst1[arrowType]})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
 
-              <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${56.5-1})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
-              {showSecondArrow && secondArrowToRender && <g transform={`translate(${31.5 + gBicycle1.width + finalRotatedG1Width}, ${lst2[secondArrowType]-1})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${secondSignTop})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
+              {showSecondArrow && secondArrowToRender && <g transform={`translate(${31.5 + gBicycle1.width + finalRotatedG1Width}, ${lst2[secondArrowType]})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
               
               {showDimensions && (
                 <g transform={`translate(0, ${canvasHeight+2})`}>
@@ -300,7 +292,7 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
           // Варіант зі стрілкою (старий B.6)
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(91.25, 0)">
+            <g transform={`translate(${centerX(xCoords2)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
               <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
               {arrowToRender && (
@@ -324,7 +316,7 @@ function RoadMarkingPreview({ markingType, g1Sign, g1Params }) {
           // Варіант без стрілки (старий B.5)
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(123.75, 0)">
+            <g transform={`translate(${centerX(xCoords)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle1.height) / 2})`}><path d={gBicycle1.d} fill={pathColor} fillRule="evenodd"/></g>
               <g transform={`translate(${22.5 + gBicycle1.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
               {showDimensions && (
@@ -345,10 +337,10 @@ case 'Велосипедна доріжка': {
       // Створюємо другий знак G1, якщо потрібно
       const xCoords = [0, 50, 72.5, 72.5+finalRotatedG1Width]; 
       const calculationResult = finalRotatedG1Width * 2 / 100;
-      const dimensionLabels = ['2.00', '0.45', calculationResult.toFixed(2)];
+      const dimensionLabels = ['1.00', '0.45', calculationResult.toFixed(2)];
 
       const xCoords2 = [0, 50, 72.5, 72.5+finalRotatedG1Width, 85.5+finalRotatedG1Width, 134.5+finalRotatedG1Width]; 
-      const dimensionLabels2 = ['2.00', '0.45', calculationResult.toFixed(2), '0.20', '1.10'];
+      const dimensionLabels2 = ['1.00', '0.45', calculationResult.toFixed(2), '0.20', '1.10'];
 
       const secondG1Sign = isTwoDirections 
         ? <G1 params={{ numberType: secondNumberType, routeNumber: secondRouteNumber }} /> 
@@ -360,15 +352,15 @@ case 'Велосипедна доріжка': {
         return (
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(126.25, 0)">
+            <g transform={`translate(${centerX(xCoords2)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle2.height) / 2})`}><path d={gBicycle2.d} fill={pathColor} fillRule="evenodd"/></g>
               {/* Перший напрямок */}
-              <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${42.5-finalRotatedG1Height+3})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
-              {showArrow && arrowToRender && <g transform={`translate(${31.5 + gBicycle2.width + finalRotatedG1Width}, ${lst1[arrowType]+3})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${firstSignBottom-finalRotatedG1Height})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
+              {showArrow && arrowToRender && <g transform={`translate(${31.5 + gBicycle2.width + finalRotatedG1Width}, ${lst1[arrowType]})`}><path d={arrowToRender.d} fill={pathColor} /></g>}
 
               {/* Другий напрямок */}
-              <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${56.5-1})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
-              {showSecondArrow && secondArrowToRender && <g transform={`translate(${31.5 + gBicycle2.width + finalRotatedG1Width}, ${lst2[secondArrowType]-1})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
+              <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${secondSignTop})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{secondG1Sign}</g></g>
+              {showSecondArrow && secondArrowToRender && <g transform={`translate(${31.5 + gBicycle2.width + finalRotatedG1Width}, ${lst2[secondArrowType]})`}><path d={secondArrowToRender.d} fill={pathColor} /></g>}
               
               {showDimensions && (
                 <g transform={`translate(0, ${canvasHeight+2})`}>
@@ -387,7 +379,7 @@ case 'Велосипедна доріжка': {
         return (
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(126.25, 0)">
+            <g transform={`translate(${centerX(xCoords2)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle2.height) / 2})`}><path d={gBicycle2.d} fill={pathColor} fillRule="evenodd"/></g>
               <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
               {arrowToRender && <g transform={`translate(${31.5 + gBicycle2.width + finalRotatedG1Width}, ${arrowYOffsets[arrowType]})`}><path d={arrowToRender.d} fill={pathColor} fillRule="evenodd"/></g>}
@@ -407,7 +399,7 @@ case 'Велосипедна доріжка': {
         return (
           <svg width={canvasWidth} height={125} xmlns="http://www.w3.org/2000/svg">
             <rect x="0" y="0" width={canvasWidth} height={canvasHeight} fill="#808080" />
-            <g transform="translate(148.75, 0)">
+            <g transform={`translate(${centerX(xCoords)}, 0)`}>
               <g transform={`translate(0, ${(canvasHeight - gBicycle2.height) / 2})`}><path d={gBicycle2.d} fill={pathColor} fillRule="evenodd"/></g>
               <g transform={`translate(${22.5 + gBicycle2.width + finalRotatedG1Width}, ${(canvasHeight - finalRotatedG1Height) / 2})`}><g transform={`scale(${g1Scale}) rotate(90)`}>{g1Sign}</g></g>
               {showDimensions && (

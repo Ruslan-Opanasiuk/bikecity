@@ -1,7 +1,22 @@
 import opentype from "opentype.js";
 
-/** Контур напису від x = 0 на базовій лінії, без кернінгу. */
-export function buildTextPath(font, text, fontSize) {
+// Розтягує контур знака по вертикалі до точної висоти, низ стає на базову лінію
+function stretchToHeight(path, height) {
+  const { y1, y2 } = path.getBoundingBox();
+  if (y2 === y1) return;
+  const stretch = (y) => ((y - y2) * height) / (y2 - y1);
+  path.commands.forEach((cmd) => {
+    for (const key of ["y", "y1", "y2"]) {
+      if (cmd[key] != null) cmd[key] = stretch(cmd[key]);
+    }
+  });
+}
+
+/**
+ * Контур напису від x = 0 на базовій лінії, без кернінгу.
+ * glyphHeight (необов'язково) витягує кожен знак до цієї висоти, ширина не змінюється.
+ */
+export function buildTextPath(font, text, fontSize, glyphHeight) {
   const scale = fontSize / font.unitsPerEm;
   const path = new opentype.Path();
   let x = 0;
@@ -17,6 +32,7 @@ export function buildTextPath(font, text, fontSize) {
     if (!glyph) continue;
 
     const glyphPath = glyph.getPath(x, 0, fontSize);
+    if (glyphHeight) stretchToHeight(glyphPath, glyphHeight);
     path.extend(glyphPath);
     x += glyph.advanceWidth * scale;
   }
