@@ -18,6 +18,9 @@ const roadUAMedium = opentype.parse(mediumBuf);
 const BASE_FONT_SIZE_PRIMARY = 38;
 const BASE_FONT_SIZE_SECONDARY = 20;
 const FONT_VISUAL_HEIGHT_COEFF = 96 / 76;
+// Від виносних елементів латиниці до хвилі 7 мм — стільки ж, скільки від виносних елементів
+// української назви до великої літери латиниці
+const WAVE_Y = 112;
 
 function B4Item({
   params,
@@ -115,7 +118,7 @@ function B4Item({
           </g>
         )}
         {params.icon === "water" && (
-          <g transform={`translate(${textX}, 108)`}>
+          <g transform={`translate(${textX}, ${WAVE_Y})`}>
             {Array.from({ length: waveCount }).map((_, i) => (
               <path key={i} d={PathConfigs.waves.d} transform={`translate(${i * waveWidth}, 0) scale(${PathConfigs.waves.scale})`} fill="#005187" />
             ))}

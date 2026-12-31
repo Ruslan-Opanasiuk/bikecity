@@ -96,13 +96,22 @@ export function getB8Footer(params) {
   return { dateLines, roadSign, roadSignY, rowsBottom: bottom };
 }
 
-/** На скільки міліметрів вміст виходить за своє місце; 0 — вміщується. */
-export function getB8Overflow(params, rowsHeight) {
+/** Скільки міліметрів лишилося під рядками; від'ємне — рядки не вміщуються. */
+function getFreeHeight(params, rowsHeight) {
   const rowsTop = 240; // верх першого рядка на В.7
   const rowsBottom = MAP.y + (rowsTop - COLUMN_TOP + rowsHeight) * COLUMN.scale;
+  return getB8Footer(params).rowsBottom - rowsBottom;
+}
+
+/** Скільки ще рядків такої висоти (у координатах В.7) можна додати. */
+export const getB8FreeRows = (params, rowsHeight, rowHeight) =>
+  Math.max(0, Math.floor((getFreeHeight(params, rowsHeight) + 0.01) / (rowHeight * COLUMN.scale)));
+
+/** На скільки міліметрів вміст виходить за своє місце; 0 — вміщується. */
+export function getB8Overflow(params, rowsHeight) {
   const header = getB8HeaderLayout(params);
   return {
-    route: Math.max(0, rowsBottom - getB8Footer(params).rowsBottom),
+    route: Math.max(0, -getFreeHeight(params, rowsHeight)),
     title: header.titleOverflow,
     titleEn: header.titleEnOverflow,
   };

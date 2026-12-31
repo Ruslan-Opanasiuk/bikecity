@@ -197,9 +197,9 @@ const mainTextRaw = isOnlySymbol
     const waveAreaWidth = showWave ? Math.min(maxTextWidth, availableTextWidthMain) : 0; // Перевіряємо showWave
     const waveCount = showWave ? Math.floor(waveAreaWidth / waveWidth) : 0;
 
-    const yShiftText =
-      fontSize1 * 0.7 * FONT_VISUAL_HEIGHT_COEFF - fontSize1 * 0.7;
-    const applyYShift = showWave ? yShiftText : 0;
+    // Біля водойм напис піднято на 10 мм заради хвилі. Зменшена назва піднімається так само,
+    // інакше латиниця опустилася б до хвилі
+    const applyYShift = showWave ? BASE_FONT_SIZE_PRIMARY * (FONT_VISUAL_HEIGHT_COEFF - 1) : 0;
 
     // === [НОВА ЛОГІКА ДЛЯ isOverflowing] ===
     // Ця логіка перевіряє, чи фінальний розмір шрифту є мінімально можливим.

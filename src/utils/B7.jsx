@@ -19,6 +19,9 @@ import {
 const boldBuf = Uint8Array.from(atob(boldData), (c) => c.charCodeAt(0)).buffer;
 const roadUABold = opentype.parse(boldBuf);
 
+/** Висота звичайного рядка, зокрема ще не заповненого. */
+export const ROW_HEIGHT = 100;
+
 /** Розкладка рядків схеми: спільна для В.7 і правої колонки В.8. */
 export function getB7Layout(params) {
   // Перетворюємо b4Items на масив, якщо він не є ним, або використовуємо порожній масив
@@ -126,7 +129,7 @@ export function getB7Layout(params) {
     const layout = computeTextLayout(finalParams);
 
     // Визначаємо базову висоту елемента залежно від іконки "water" або кількості рядків основного тексту
-    let baseItemHeight = 100;
+    let baseItemHeight = ROW_HEIGHT;
     if (finalParams.icon === "water") baseItemHeight = 134;
     else if (layout.mainTextLines.length > 1) baseItemHeight = 150;
     

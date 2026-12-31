@@ -17,6 +17,7 @@ function B1B7SettingsPanel({
   setParams,
   enableDirection,
   signSize,
+  maxObjectCount,
   errors = {},
   children,
 }) {
@@ -71,7 +72,7 @@ function B1B7SettingsPanel({
 
   const handleObjectCountChange = (e) => {
     const value = parseInt(e.target.value, 10);
-    const clamped = Math.max(4, Math.min(value, 16));
+    const clamped = Math.max(4, Math.min(value, maxObjectCount));
     setParams({ ...params, objectCount: clamped });
   };
 
@@ -237,7 +238,7 @@ function B1B7SettingsPanel({
           <FormRow label={`Кількість обʼєктів: ${params.objectCount || 4}`}>
             {(() => {
               const min = 4;
-              const max = 16;
+              const max = maxObjectCount;
               const value = params.objectCount || min;
               const progressPercent = ((value - min) / (max - min)) * 100;
               const tickInterval = 100 / (max - min);
@@ -262,7 +263,7 @@ function B1B7SettingsPanel({
                     />
                     <div className="flex justify-between text-[10px] text-gray-500 mt-1">
                       {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((num, index) => (
-                        <span key={num} className="w-4 text-center">{index % 2 === 0 ? num : '\u00A0'}</span>
+                        <span key={num} className="w-4 text-center">{index % 2 === 0 || num === max ? num : '\u00A0'}</span>
                       ))}
                     </div>
                   </div>

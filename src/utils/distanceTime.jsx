@@ -42,15 +42,24 @@ export function getDistanceTime({ distance, direction, tableType, isTemporaryRou
   return { distance: text, minutes: String(minutes) };
 }
 
-/** Ширина стовпчика позначки. Стала, щоб цифри в усіх рядках стояли однаково. */
-export const getSymbolWidth = (showKm = true) =>
+/** Найбільша ширина позначки: ширше число звужується. */
+const getSymbolWidth = (showKm = true) =>
   showKm ? MAX_DISTANCE_WIDTH + UNIT_WIDTH : MAX_TIME_WIDTH + UNIT_WIDTH;
 
-/** Скільки місця позначка забирає в написів разом із проміжком. */
-export function getReservedWidth(params) {
-  return getDistanceTime(params)?.distance
-    ? getSymbolWidth(params.showKm) + GAP_BEFORE_SYMBOL
-    : 0;
+/**
+ * Скільки місця позначка забирає в написів разом із проміжком. Рахуємо від видимих цифр:
+ * назва стоїть навпроти відстані, латиниця — навпроти часу. null — позначки немає.
+ */
+export function getReservedWidths(params) {
+  const { distance, minutes } = getDistanceTime(params) ?? {};
+  if (!distance) return null;
+
+  const { showKm = true } = params;
+  const minutesWidth = drawnTextWidth(minutes, "bold", heightToFontSize(TIME_HEIGHT));
+  return {
+    main: layoutDistance(distance, showKm).width + (showKm ? UNIT_WIDTH : 0) + GAP_BEFORE_SYMBOL,
+    secondary: minutesWidth + UNIT_WIDTH + GAP_BEFORE_SYMBOL,
+  };
 }
 
 /** Частини числа зліва направо, звужені до доступної ширини; x — від лівого краю числа. */

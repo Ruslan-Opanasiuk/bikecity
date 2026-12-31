@@ -18,8 +18,8 @@ import {
 } from "./config/defaultParams";
 
 import { hasNoRoomForDistance, isTextTooLong } from "./utils/textArea";
-import { getB7Layout } from "./utils/B7";
-import { getB8Overflow } from "./utils/b8Layout";
+import { getB7Layout, ROW_HEIGHT } from "./utils/B7";
+import { getB8FreeRows, getB8Overflow } from "./utils/b8Layout";
 
 // Знаки зі схемою маршруту: рядки й налаштування об'єктів у них однакові
 const isRouteSign = (type) => type === "B7" || type === "B8";
@@ -37,6 +37,15 @@ const withoutForbiddenDetours = (signType, params) =>
 const getOverflow = (params) => {
   const effective = withoutForbiddenDetours("B8", params);
   return getB8Overflow(effective, getB7Layout(effective).rowsHeight);
+};
+
+const MAX_OBJECT_COUNT = 16;
+
+/** Найбільша кількість об'єктів: на В.8 — скільки вміщується над знаком і датами. */
+const getMaxObjectCount = (signType, params) => {
+  if (signType !== "B8") return MAX_OBJECT_COUNT;
+  const { items, rowsHeight } = getB7Layout(params);
+  return Math.min(MAX_OBJECT_COUNT, items.length + getB8FreeRows(params, rowsHeight, ROW_HEIGHT));
 };
 
 const OVERFLOW_MESSAGES = {
@@ -143,18 +152,6 @@ function App() {
         existing[i] || { mainText: "", subText: "", direction: "straight", routeNumber: "", icon: "", isTemporaryRoute: false, isUrbanCenter: false, forcedFontSize1: null, alignedTextX: null, distance: "" }
       ));
       newParams.b4Items = padded;
-
-      // Кількість об'єктів зупиняється на найбільшій, що вміщується
-      if (isB8 && count > params.objectCount) {
-        const atCount = (n) => ({ ...newParams, objectCount: n, b4Items: padded.slice(0, n) });
-        let fitting = count;
-        while (fitting > params.objectCount && findNewOverflow(params, atCount(fitting))) fitting--;
-        setLimit(
-          fitting < count ? { field: "objectCount", message: `Більше ${fitting} обʼєктів не вміщується` } : null
-        );
-        setParams(atCount(fitting));
-        return;
-      }
     }
     const changedField = Object.keys(PANEL_FIELDS).find((key) => newParams[key] !== params[key]);
     if (isRejected(newParams, PANEL_FIELDS[changedField] || "objectCount")) return;
@@ -260,6 +257,7 @@ function App() {
                   setParams={setParamsAndStore}
                   enableDirection={enableDirection}
                   signSize={signSize}
+                  maxObjectCount={getMaxObjectCount(signType, safeParams)}
                   errors={errors}
                 >
                   {isB8 && (
