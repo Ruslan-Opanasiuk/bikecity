@@ -144,7 +144,7 @@ function B1B7SettingsPanel({
       )}
 
       <div className="space-y-2">
-        <FormRow label="Тип таблички:">
+        <FormRow label={label.includes('B1') ? 'Тип таблички:' : 'Тип знаку:'}>
           <Select value={params.tableType} onValueChange={handleTableTypeChange}>
             <SelectTrigger className={inputStyles}><SelectValue /></SelectTrigger>
             <SelectContent>

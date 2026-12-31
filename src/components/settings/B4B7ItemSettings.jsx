@@ -783,7 +783,7 @@ function B4B7ItemSettings({
       {(isB7 || params.direction !== "end") && (
         <FormRow label="Відстань (км):">
           <Input
-            inputMode={isB7 ? "numeric" : "decimal"}
+            inputMode="decimal"
             pattern="(\d{1,2}(,\d)?|\d{3})"
             value={params.distance ?? ""}
             onChange={handleDistanceChange}
